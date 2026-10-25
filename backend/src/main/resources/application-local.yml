@@ -1,0 +1,12 @@
+# Local profile overrides for running locally against docker-compose infra
+spring:
+  datasource:
+    username: ${POSTGRES_USER:securepay_admin}
+    password: ${POSTGRES_PASSWORD:securepay_local_dev_secret_change_me}
+  flyway:
+    user: ${POSTGRES_USER:securepay_admin}
+    password: ${POSTGRES_PASSWORD:securepay_local_dev_secret_change_me}
+
+logging:
+  level:
+    com.securepay: DEBUG
