@@ -162,7 +162,22 @@ try {
         -FirstName "Test" -LastName "Merchant" -RoleName "MERCHANT"
 
     Write-Host "============================================" -ForegroundColor Cyan
+    Write-Host -NoNewline "Verifying dev token issuance via [securepay-dev]... "
+    $devTokenResponse = Invoke-RestMethod -Uri "$keycloakUrl/realms/securepay/protocol/openid-connect/token" `
+        -Method Post `
+        -ContentType "application/x-www-form-urlencoded" `
+        -Body @{
+            client_id = "securepay-dev"
+            grant_type = "password"
+            username = "test.customer"
+            password = $devUserPass
+        }
+    if ($devTokenResponse.access_token) {
+        Write-Host "PASS (Token verified)" -ForegroundColor Green
+    }
     Write-Host "KEYCLOAK DEV SEED COMPLETED SUCCESSFULLY!`n" -ForegroundColor Green
+    Write-Host "Note: Use 'securepay-dev' (LOCAL DEV ONLY) for password grant tokens in CLI/scripts." -ForegroundColor Yellow
+    Write-Host "      'securepay-web' enforces Authorization Code + PKCE (password grant disabled).`n" -ForegroundColor Yellow
 } catch {
     $errorMsg = $_.Exception.Message
     if ($_.Exception.Response) {
