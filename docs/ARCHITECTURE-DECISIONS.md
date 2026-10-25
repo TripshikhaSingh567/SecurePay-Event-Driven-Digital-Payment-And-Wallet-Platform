@@ -9,7 +9,7 @@ These decisions resolve gaps in the spec. Where they conflict with `SPEC.md`, **
 | Frontend (Vite) | 5173 | |
 | Backend (Spring Boot) | 8081 | Future webhook tunnel target |
 | Keycloak | 8080 | Realm `securepay` |
-| PostgreSQL | 5433 | Avoids clash with a local Postgres. Two databases: `securepay`, `keycloak` |
+| PostgreSQL | 5432 | Default host port. Two databases: `securepay`, `keycloak` |
 | Kafka (KRaft, single node) | 9092 | Host listener `localhost:9092`, internal listener for containers |
 | Mailpit | SMTP 1025, UI 8025 | Local SMTP, no auth. Emails are caught locally, not delivered |
 
