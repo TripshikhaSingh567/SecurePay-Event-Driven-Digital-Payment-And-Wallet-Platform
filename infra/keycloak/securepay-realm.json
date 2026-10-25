@@ -452,7 +452,7 @@
       "name": "SecurePay Web Application",
       "enabled": true,
       "publicClient": true,
-      "directAccessGrantsEnabled": true,
+      "directAccessGrantsEnabled": false,
       "standardFlowEnabled": true,
       "implicitFlowEnabled": false,
       "rootUrl": "http://localhost:5173",
@@ -474,6 +474,23 @@
         "email",
         "roles",
         "web-origins",
+        "securepay-api"
+      ]
+    },
+    {
+      "clientId": "securepay-dev",
+      "name": "SecurePay Dev Direct Grants (Local Development Only)",
+      "description": "Local development client enabling direct access grants (password flow) for test scripts and verification. LOCAL DEVELOPMENT ONLY.",
+      "enabled": true,
+      "publicClient": true,
+      "directAccessGrantsEnabled": true,
+      "standardFlowEnabled": false,
+      "implicitFlowEnabled": false,
+      "defaultClientScopes": [
+        "basic",
+        "profile",
+        "email",
+        "roles",
         "securepay-api"
       ]
     },

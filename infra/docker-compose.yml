@@ -7,6 +7,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-securepay_admin}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-securepay_local_dev_secret_change_me}
       POSTGRES_DB: postgres
+      POSTGRES_HOST_AUTH_METHOD: scram-sha-256
     ports:
       - "${POSTGRES_PORT:-5432}:5432"
     volumes:
