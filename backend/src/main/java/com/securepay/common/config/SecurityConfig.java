@@ -30,6 +30,7 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
+import java.nio.charset.StandardCharsets;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
@@ -50,7 +51,8 @@ public class SecurityConfig {
         AuthenticationEntryPoint authEntryPoint = (request, response, authException) -> {
             String correlationId = CorrelationIdFilter.getCorrelationId();
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.setContentType("application/json;charset=UTF-8");
             response.setHeader(CorrelationIdFilter.CORRELATION_ID_HEADER, correlationId);
             String json = String.format(
                     "{\"status\":401,\"code\":\"UNAUTHORIZED\",\"message\":\"Full authentication is required to access this resource\",\"correlationId\":\"%s\"}",
@@ -61,7 +63,8 @@ public class SecurityConfig {
         AccessDeniedHandler accessDeniedHandler = (request, response, accessDeniedException) -> {
             String correlationId = CorrelationIdFilter.getCorrelationId();
             response.setStatus(HttpServletResponse.SC_FORBIDDEN);
-            response.setContentType(MediaType.APPLICATION_JSON_VALUE);
+            response.setCharacterEncoding(StandardCharsets.UTF_8.name());
+            response.setContentType("application/json;charset=UTF-8");
             response.setHeader(CorrelationIdFilter.CORRELATION_ID_HEADER, correlationId);
             String json = String.format(
                     "{\"status\":403,\"code\":\"ACCESS_DENIED\",\"message\":\"Access is denied to the requested resource\",\"correlationId\":\"%s\"}",

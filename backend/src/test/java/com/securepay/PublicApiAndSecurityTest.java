@@ -39,6 +39,7 @@ class PublicApiAndSecurityTest {
     void protectedEndpointWithoutTokenShouldReturn401StandardError() throws Exception {
         mockMvc.perform(get("/api/wallet/balance"))
                 .andExpect(status().isUnauthorized())
+                .andExpect(header().string("Content-Type", "application/json;charset=UTF-8"))
                 .andExpect(header().exists("X-Correlation-Id"))
                 .andExpect(jsonPath("$.status").value(401))
                 .andExpect(jsonPath("$.code").value("UNAUTHORIZED"))
