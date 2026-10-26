@@ -5,6 +5,9 @@ import java.util.List;
 public record MeResponse(
         String sub,
         String email,
-        List<String> roles
+        String fullName,
+        String accountType,
+        List<String> roles,
+        boolean onboardingCompleted
 ) {
 }

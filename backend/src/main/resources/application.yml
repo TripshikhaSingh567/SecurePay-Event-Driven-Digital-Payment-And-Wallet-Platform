@@ -54,6 +54,12 @@ securepay:
   security:
     audience: ${JWT_AUDIENCE:securepay-api}
     cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  keycloak:
+    auth-server-url: ${KEYCLOAK_AUTH_SERVER_URL:http://localhost:8080}
+    realm: ${KEYCLOAK_REALM:securepay}
+    client-id: ${KEYCLOAK_BACKEND_CLIENT_ID:securepay-backend}
+    client-secret: ${KEYCLOAK_BACKEND_CLIENT_SECRET:backend_service_account_secret_placeholder}
+    frontend-login-url: ${FRONTEND_LOGIN_URL:http://localhost:5173/login}
   razorpay:
     key-id: ${RAZORPAY_KEY_ID:}
     key-secret: ${RAZORPAY_KEY_SECRET:}

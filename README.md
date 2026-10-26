@@ -64,6 +64,8 @@ java -Dspring.profiles.active=local -jar target/securepay-backend-0.0.1-SNAPSHOT
 Verify endpoints:
 - **Health Check**: `GET http://localhost:8081/actuator/health` (Reports `UP` for DB and Kafka)
 - **Public Ping**: `GET http://localhost:8081/api/public/ping`
+- **Public Register**: `POST http://localhost:8081/api/public/register` (Account registration: `CUSTOMER` or `MERCHANT`, triggers email verification)
+- **Identity Me**: `GET http://localhost:8081/api/me` (Authenticated, lazily creates and retrieves profile)
 - **Swagger UI**: `http://localhost:8081/swagger-ui.html`
 - **OpenAPI Docs**: `http://localhost:8081/v3/api-docs`
 
@@ -90,7 +92,7 @@ npm run build
 | Module / Phase | Status | Details |
 | :--- | :--- | :--- |
 | **Phase 1: Foundation & Infra** | **COMPLETED** | Docker compose (Postgres, Keycloak, Kafka, Mailpit), Spring Boot 4.1 backend scaffold, Flyway V1 baseline, Testcontainers tests, Actuator health, frontend scaffold with Vite & React. |
-| **Phase 2: Auth & User Management** | *Planned* | Keycloak registration, login via PKCE, customer & merchant profiles, KYC tiers, API key management for merchants. |
+| **Phase 2: Auth & User Management** | *In Progress* | Backend registration (`POST /api/public/register`), Keycloak Admin API service account automation, Flyway V2 migration (`user_profile`, `security_activity`), email verification action tokens, and lazy user profile creation (`GET /api/me`) completed. Frontend login/registration and KYC tiers planned. |
 | **Phase 3: Ledger & Wallet Core** | *Planned* | Immutable double-entry ledger, multi-currency support (INR primary), wallet debit/credit with strict non-negative invariant and row locks. |
 | **Phase 4: Payments & Gateways** | *Planned* | Razorpay test checkout integration, webhook signature verification, wallet top-up, P2P transfers with idempotency keys. |
 | **Phase 5: Fraud Engine & Limits** | *Planned* | Kafka stream consumer, rule-based velocity and volume checks, risk scoring, suspicious activity flags, admin review triggers. |
