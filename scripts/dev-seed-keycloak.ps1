@@ -33,7 +33,7 @@ if (Test-Path "$PSScriptRoot/../.env") {
 
 if (-not $adminUser) { $adminUser = "admin" }
 if (-not $adminPass) { $adminPass = "admin_local_dev_password_change_me" }
-if (-not $devUserPass) { $devUserPass = "dev_test_password_change_me" }
+if (-not $devUserPass) { $devUserPass = "Dev_Test_P@ssw0rd_123!" }
 
 # 2. Obtain Keycloak Admin Access Token
 try {
