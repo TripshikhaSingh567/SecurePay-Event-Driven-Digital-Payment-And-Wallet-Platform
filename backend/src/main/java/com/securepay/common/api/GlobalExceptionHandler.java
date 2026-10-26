@@ -1,9 +1,15 @@
 package com.securepay.common.api;
 
+import com.securepay.identity.api.EmailAlreadyRegisteredException;
+import com.securepay.identity.api.IdentityProviderUnavailableException;
+import com.securepay.identity.api.InvalidAccountTypeException;
+import com.securepay.identity.api.WeakPasswordException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -12,12 +18,112 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.nio.charset.StandardCharsets;
 import java.util.stream.Collectors;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
     private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+    private static final MediaType APPLICATION_JSON_UTF8 = new MediaType("application", "json", StandardCharsets.UTF_8);
+
+    @ExceptionHandler(InvalidAccountTypeException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidAccountType(InvalidAccountTypeException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Invalid account type [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "INVALID_ACCOUNT_TYPE",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(WeakPasswordException.class)
+    public ResponseEntity<ErrorResponse> handleWeakPassword(WeakPasswordException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Weak password rejected [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "WEAK_PASSWORD",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(EmailAlreadyRegisteredException.class)
+    public ResponseEntity<ErrorResponse> handleEmailAlreadyRegistered(EmailAlreadyRegisteredException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Duplicate registration rejected [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "EMAIL_ALREADY_REGISTERED",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(RateLimitExceededException.class)
+    public ResponseEntity<ErrorResponse> handleRateLimitExceeded(RateLimitExceededException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Rate limit exceeded [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.TOO_MANY_REQUESTS.value(),
+                "RATE_LIMITED",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(IdentityProviderUnavailableException.class)
+    public ResponseEntity<ErrorResponse> handleIdentityProviderUnavailable(IdentityProviderUnavailableException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.error("Identity provider unavailable [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                "IDENTITY_PROVIDER_UNAVAILABLE",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ErrorResponse> handleHttpMessageNotReadable(HttpMessageNotReadableException ex) {
+        Throwable cause = ex.getCause();
+        while (cause != null) {
+            if (cause instanceof InvalidAccountTypeException iate) {
+                return handleInvalidAccountType(iate);
+            }
+            cause = cause.getCause();
+        }
+
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Malformed HTTP message [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "MALFORMED_REQUEST",
+                "Malformed JSON request payload",
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationException(MethodArgumentNotValidException ex) {
@@ -32,7 +138,9 @@ public class GlobalExceptionHandler {
                 details.isBlank() ? "Invalid request payload" : details,
                 correlationId
         );
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(body);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
     }
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -45,7 +153,9 @@ public class GlobalExceptionHandler {
                 "Access is denied to the requested resource",
                 correlationId
         );
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(body);
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
     }
 
     @ExceptionHandler(AuthenticationException.class)
@@ -58,7 +168,9 @@ public class GlobalExceptionHandler {
                 "Full authentication is required to access this resource",
                 correlationId
         );
-        return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(body);
+        return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -73,7 +185,9 @@ public class GlobalExceptionHandler {
                 reason,
                 correlationId
         );
-        return ResponseEntity.status(ex.getStatusCode()).body(body);
+        return ResponseEntity.status(ex.getStatusCode())
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
     }
 
     @ExceptionHandler(Exception.class)
@@ -86,6 +200,8 @@ public class GlobalExceptionHandler {
                 "An unexpected server error occurred. Please contact support with the correlation ID.",
                 correlationId
         );
-        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body(body);
+        return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
     }
 }
