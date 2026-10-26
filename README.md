@@ -49,6 +49,11 @@ Service ports:
 - **Kafka KRaft**: `localhost:9092`
 - **Mailpit Web UI**: `http://localhost:8025` (SMTP on `1025`)
 
+Keycloak Clients:
+- `securepay-web`: Public client for web frontend. Authorization Code Flow with PKCE S256 (`directAccessGrantsEnabled=false` to protect browser login and TOTP).
+- `securepay-dev`: Public client with Direct Access Grants enabled (`grant_type=password`). **LOCAL DEVELOPMENT ONLY** for test scripts and CLI verification.
+- `securepay-backend`: Confidential client for backend service accounts.
+
 ### Step 3: Run Backend
 From the project root:
 ```bash
