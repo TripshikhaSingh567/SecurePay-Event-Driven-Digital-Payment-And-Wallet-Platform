@@ -215,15 +215,13 @@ public class KeycloakAdminClientImpl implements KeycloakAdminClient {
         String token = getServiceAccountToken();
         try {
             String actionsEndpoint = String.format(
-                    "%s/admin/realms/%s/users/%s/execute-actions-email?client_id=securepay-web&redirect_uri=%s&lifespan=86400",
+                    "%s/admin/realms/%s/users/%s/send-verify-email?client_id=securepay-web&redirect_uri=%s&lifespan=86400",
                     authServerUrl, realm, userId, frontendLoginUrl
             );
 
             restClient.put()
                     .uri(actionsEndpoint)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(List.of("VERIFY_EMAIL"))
                     .retrieve()
                     .toBodilessEntity();
         } catch (ResourceAccessException e) {

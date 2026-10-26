@@ -1,6 +1,6 @@
 /**
  * Centralized API Client for SecurePay
- * Base URL configured via VITE_API_BASE_URL
+ * Maps standard API errors, attaches Bearer token, and handles 401 re-authentication.
  */
 
 export interface ApiErrorResponse {
@@ -32,6 +32,18 @@ export interface RequestOptions extends RequestInit {
   idempotencyKey?: string;
 }
 
+// Token provider and 401 handler registrations
+let tokenProvider: (() => string | null) | null = null;
+let unauthorizedHandler: (() => void) | null = null;
+
+export function registerAuthInterceptors(
+  getToken: () => string | null,
+  onUnauthorized: () => void
+) {
+  tokenProvider = getToken;
+  unauthorizedHandler = onUnauthorized;
+}
+
 export async function apiClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { token, idempotencyKey, headers = {}, ...rest } = options;
 
@@ -52,17 +64,32 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     requestHeaders.set('Idempotency-Key', idempotencyKey);
   }
 
-  // Authorization token (when authenticated)
-  if (token) {
-    requestHeaders.set('Authorization', `Bearer ${token}`);
+  // In-memory Bearer token
+  const activeToken = token || (tokenProvider ? tokenProvider() : null);
+  if (activeToken) {
+    requestHeaders.set('Authorization', `Bearer ${activeToken}`);
   }
 
-  const response = await fetch(url, {
-    ...rest,
-    headers: requestHeaders,
-  });
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      ...rest,
+      headers: requestHeaders,
+    });
+  } catch (err: unknown) {
+    const errorMsg = err instanceof Error ? err.message : 'Network error';
+    throw new ApiError({
+      status: 0,
+      code: 'NETWORK_ERROR',
+      message: `Unable to connect to SecurePay server: ${errorMsg}`,
+    });
+  }
 
   if (!response.ok) {
+    if (response.status === 401 && unauthorizedHandler) {
+      unauthorizedHandler();
+    }
+
     let errorData: ApiErrorResponse;
     try {
       errorData = await response.json();
@@ -77,7 +104,6 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     throw new ApiError(errorData);
   }
 
-  // Handle 204 No Content
   if (response.status === 204) {
     return {} as T;
   }
@@ -85,9 +111,39 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
   return response.json();
 }
 
-/**
- * Public API endpoints
- */
+export interface RegisterRequestPayload {
+  fullName: string;
+  email: string;
+  password: string;
+  accountType: 'CUSTOMER' | 'MERCHANT';
+}
+
+export interface RegisterResponsePayload {
+  id: string;
+  email: string;
+  fullName: string;
+  accountType: 'CUSTOMER' | 'MERCHANT';
+  message: string;
+}
+
+export interface UserProfileResponse {
+  sub: string;
+  email: string;
+  fullName: string;
+  accountType: 'CUSTOMER' | 'MERCHANT';
+  roles: string[];
+  onboardingCompleted: boolean;
+}
+
 export const publicApi = {
   ping: () => apiClient<{ status: string; message: string; timestamp: string }>('/api/public/ping'),
+  register: (data: RegisterRequestPayload) =>
+    apiClient<RegisterResponsePayload>('/api/public/register', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    }),
+};
+
+export const identityApi = {
+  getMe: (token?: string) => apiClient<UserProfileResponse>('/api/me', { token }),
 };
