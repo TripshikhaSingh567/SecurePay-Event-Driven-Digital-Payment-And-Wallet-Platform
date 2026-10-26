@@ -1,5 +1,7 @@
 # Local profile overrides for running locally against docker-compose infra
 spring:
+  config:
+    import: "optional:file:../.env[.properties]"
   datasource:
     username: ${POSTGRES_USER:securepay_admin}
     password: ${POSTGRES_PASSWORD:securepay_local_dev_secret_change_me}
