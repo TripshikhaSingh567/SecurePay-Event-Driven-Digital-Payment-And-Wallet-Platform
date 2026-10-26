@@ -75,12 +75,21 @@ Run tests (uses Testcontainers for Postgres and Kafka):
 ```
 
 ### Step 4: Run Frontend
+From the project root:
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
-Navigate to `http://localhost:5173`. Build production bundle:
+Navigate to `http://localhost:5173`.
+
+Run linting and automated Vitest tests:
+```bash
+npm run lint
+npm test
+```
+
+Build production bundle:
 ```bash
 npm run build
 ```
@@ -92,7 +101,7 @@ npm run build
 | Module / Phase | Status | Details |
 | :--- | :--- | :--- |
 | **Phase 1: Foundation & Infra** | **COMPLETED** | Docker compose (Postgres, Keycloak, Kafka, Mailpit), Spring Boot 4.1 backend scaffold, Flyway V1 baseline, Testcontainers tests, Actuator health, frontend scaffold with Vite & React. |
-| **Phase 2: Auth & User Management** | *In Progress* | Backend registration (`POST /api/public/register`), Keycloak Admin API service account automation, Flyway V2 migration (`user_profile`, `security_activity`), email verification action tokens, and lazy user profile creation (`GET /api/me`) completed. Frontend login/registration and KYC tiers planned. |
+| **Phase 2: Auth & User Management** | **COMPLETED** | Backend registration (`POST /api/public/register`), Keycloak Admin API service account automation, Flyway V2 migration (`user_profile`, `security_activity`), email verification action tokens with subject "Verify email", lazy user profile creation (`GET /api/me`), frontend fintech design system, public landing page, registration with live password checklist, Keycloak OIDC PKCE login (`/login`, `/auth/callback`), role-based routing (`/app`, `/merchant`, `/admin`), and responsive app shells. |
 | **Phase 3: Ledger & Wallet Core** | *Planned* | Immutable double-entry ledger, multi-currency support (INR primary), wallet debit/credit with strict non-negative invariant and row locks. |
 | **Phase 4: Payments & Gateways** | *Planned* | Razorpay test checkout integration, webhook signature verification, wallet top-up, P2P transfers with idempotency keys. |
 | **Phase 5: Fraud Engine & Limits** | *Planned* | Kafka stream consumer, rule-based velocity and volume checks, risk scoring, suspicious activity flags, admin review triggers. |
@@ -101,7 +110,27 @@ npm run build
 
 ---
 
-## 5. Security & Invariants
+---
+
+## 5. UI Screenshots & Visual Demonstration Guide
+
+The frontend design system follows Stripe and Revolut fintech aesthetic principles (Inter variable typography, tabular figures for paise, deep ink navy `#0B1220` with indigo-violet `#5B5BD6` accent, and 1px hairline borders).
+
+| Screen | Route | Visual Focus & State | Screenshot Placeholder |
+| :--- | :--- | :--- | :--- |
+| **Public Landing Page** | `/` | Hero gradient, test-mode notice banner, static illustrative account preview card, feature grids. | `docs/screenshots/01-landing-hero.png` |
+| **Register Page** | `/register` | Customer vs Merchant selection cards, live Keycloak password policy checklist, strength progress indicator. | `docs/screenshots/02-register-checklist.png` |
+| **Registration Success** | `/register` | "Check your inbox" screen with user email and local Mailpit test environment shortcut. | `docs/screenshots/03-register-check-inbox.png` |
+| **Login Portal** | `/login` | In-memory token notice, verified email guidance, Keycloak SSO sign-in trigger. | `docs/screenshots/04-login-page.png` |
+| **Customer App Shell** | `/app` | Live profile data from `/api/me`, wallet balance (`₹0.00`), double-entry invariant status, honest empty state. | `docs/screenshots/05-customer-dashboard.png` |
+| **Merchant App Shell** | `/merchant` | Settlement balance (`₹0.00`), active payment links, API key management card, empty transaction state. | `docs/screenshots/06-merchant-dashboard.png` |
+| **Admin App Shell** | `/admin` | Infrastructure telemetry (Postgres, Keycloak, Kafka, Mailpit UP), ledger reconciliation status, fraud queue. | `docs/screenshots/07-admin-dashboard.png` |
+| **Access Denied (403)** | Protected | Cosmetic route guard 403 page displaying required role, user current roles, and dashboard return action. | `docs/screenshots/08-forbidden-403.png` |
+| **Coming Soon** | Placeholder | Planned phase indicator, feature description, and return button for non-implemented navigation items. | `docs/screenshots/09-coming-soon.png` |
+
+---
+
+## 6. Security & Invariants
 
 1. **Financial Precision**: All monetary values are integer `BIGINT` minor units (paise). Floating-point types are strictly forbidden for money.
 2. **Double-Entry Principle**: Every transaction requires balanced debit and credit entries committed atomically with account balance updates.
