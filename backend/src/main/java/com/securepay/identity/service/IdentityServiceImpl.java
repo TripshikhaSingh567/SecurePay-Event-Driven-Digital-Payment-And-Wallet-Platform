@@ -172,4 +172,22 @@ public class IdentityServiceImpl implements IdentityService {
         }
         return Collections.emptyList();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserProfile> findById(UUID id) {
+        if (id == null) {
+            return Optional.empty();
+        }
+        return userProfileRepository.findById(id);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<UserProfile> findByEmail(String email) {
+        if (email == null || email.isBlank()) {
+            return Optional.empty();
+        }
+        return userProfileRepository.findByEmailIgnoreCase(email.trim());
+    }
 }

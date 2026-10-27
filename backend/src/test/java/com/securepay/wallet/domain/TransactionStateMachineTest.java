@@ -14,8 +14,12 @@ class TransactionStateMachineTest {
     @CsvSource({
             "PENDING, SUCCESSFUL",
             "PENDING, FAILED",
+            "PENDING, HELD",
+            "HELD, SUCCESSFUL",
+            "HELD, REVERSED",
             "SUCCESSFUL, REVERSED",
             "PENDING, PENDING",
+            "HELD, HELD",
             "SUCCESSFUL, SUCCESSFUL",
             "FAILED, FAILED",
             "REVERSED, REVERSED"
@@ -31,12 +35,17 @@ class TransactionStateMachineTest {
             "FAILED, PENDING",
             "FAILED, SUCCESSFUL",
             "FAILED, REVERSED",
+            "FAILED, HELD",
             "REVERSED, PENDING",
             "REVERSED, SUCCESSFUL",
             "REVERSED, FAILED",
+            "REVERSED, HELD",
             "SUCCESSFUL, PENDING",
             "SUCCESSFUL, FAILED",
-            "PENDING, REVERSED"
+            "SUCCESSFUL, HELD",
+            "PENDING, REVERSED",
+            "HELD, PENDING",
+            "HELD, FAILED"
     })
     @DisplayName("Disallowed transitions must throw InvalidStateTransitionException")
     void disallowedTransitions(TransactionStatus current, TransactionStatus target) {

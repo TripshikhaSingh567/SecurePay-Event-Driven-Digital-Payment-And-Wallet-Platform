@@ -12,7 +12,8 @@ public class TransactionStateMachine {
 
     static {
         Map<TransactionStatus, Set<TransactionStatus>> map = new EnumMap<>(TransactionStatus.class);
-        map.put(TransactionStatus.PENDING, EnumSet.of(TransactionStatus.SUCCESSFUL, TransactionStatus.FAILED));
+        map.put(TransactionStatus.PENDING, EnumSet.of(TransactionStatus.SUCCESSFUL, TransactionStatus.FAILED, TransactionStatus.HELD));
+        map.put(TransactionStatus.HELD, EnumSet.of(TransactionStatus.SUCCESSFUL, TransactionStatus.REVERSED));
         map.put(TransactionStatus.SUCCESSFUL, EnumSet.of(TransactionStatus.REVERSED));
         map.put(TransactionStatus.FAILED, Collections.emptySet());
         map.put(TransactionStatus.REVERSED, Collections.emptySet());

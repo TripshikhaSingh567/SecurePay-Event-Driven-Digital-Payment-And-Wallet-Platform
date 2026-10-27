@@ -1,5 +1,8 @@
 package com.securepay.wallet.service;
 
+import com.securepay.identity.domain.UserProfile;
+import com.securepay.identity.service.IdentityService;
+
 import com.securepay.audit.service.AuditService;
 import com.securepay.common.idempotency.IdempotencyRecord;
 import com.securepay.common.idempotency.IdempotencyService;
@@ -41,6 +44,7 @@ public class WalletServiceImpl implements WalletService {
     private final IdempotencyService idempotencyService;
     private final OutboxService outboxService;
     private final AuditService auditService;
+    private final IdentityService identityService;
     private final ObjectMapper objectMapper;
 
     public WalletServiceImpl(
@@ -51,7 +55,8 @@ public class WalletServiceImpl implements WalletService {
             RazorpayGateway razorpayGateway,
             IdempotencyService idempotencyService,
             OutboxService outboxService,
-            AuditService auditService
+            AuditService auditService,
+            IdentityService identityService
     ) {
         this.transactionRepository = transactionRepository;
         this.paymentOrderRepository = paymentOrderRepository;
@@ -61,6 +66,7 @@ public class WalletServiceImpl implements WalletService {
         this.idempotencyService = idempotencyService;
         this.outboxService = outboxService;
         this.auditService = auditService;
+        this.identityService = identityService;
         this.objectMapper = JsonMapper.builder().build();
     }
 
@@ -274,7 +280,7 @@ public class WalletServiceImpl implements WalletService {
     @Override
     @Transactional(readOnly = true)
     public TransactionPageResponse getTransactions(UUID userId, Pageable pageable) {
-        Page<Transaction> page = transactionRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
+        Page<Transaction> page = transactionRepository.findVisibleTransactionsByUserId(userId, pageable);
         List<TransactionItemResponse> items = page.getContent().stream()
                 .map(t -> new TransactionItemResponse(
                         t.getId(),
@@ -282,8 +288,9 @@ public class WalletServiceImpl implements WalletService {
                         t.getStatus().name(),
                         t.getAmountMinor(),
                         t.getCurrency(),
-                        t.getType() == TransactionType.TOPUP ? "CREDIT" : "DEBIT",
+                        resolveDirection(userId, t),
                         t.getReference(),
+                        resolveCounterpartyName(userId, t),
                         t.getCreatedAt()
                 ))
                 .toList();
@@ -300,7 +307,7 @@ public class WalletServiceImpl implements WalletService {
     @Override
     @Transactional(readOnly = true)
     public TransactionDetailResponse getTransaction(UUID userId, UUID transactionId) {
-        Transaction t = transactionRepository.findByIdAndUserId(transactionId, userId)
+        Transaction t = transactionRepository.findVisibleTransactionByIdAndUserId(transactionId, userId)
                 .orElseThrow(() -> new TransactionNotFoundException("Transaction not found: " + transactionId));
 
         PaymentOrder po = paymentOrderRepository.findByTransactionId(transactionId).orElse(null);
@@ -311,12 +318,33 @@ public class WalletServiceImpl implements WalletService {
                 t.getStatus().name(),
                 t.getAmountMinor(),
                 t.getCurrency(),
-                t.getType() == TransactionType.TOPUP ? "CREDIT" : "DEBIT",
+                resolveDirection(userId, t),
                 t.getReference(),
+                resolveCounterpartyName(userId, t),
                 po != null ? po.getRazorpayOrderId() : null,
                 po != null ? po.getRazorpayPaymentId() : null,
                 t.getCreatedAt(),
                 t.getUpdatedAt()
         );
+    }
+
+    private String resolveDirection(UUID currentUserId, Transaction t) {
+        if (currentUserId.equals(t.getCounterpartyUserId())) {
+            return "CREDIT";
+        }
+        return t.getType() == TransactionType.TOPUP ? "CREDIT" : "DEBIT";
+    }
+
+    private String resolveCounterpartyName(UUID currentUserId, Transaction t) {
+        if (t.getType() == TransactionType.TOPUP) {
+            return "SecurePay";
+        }
+        UUID counterpartyId = currentUserId.equals(t.getUserId()) ? t.getCounterpartyUserId() : t.getUserId();
+        if (counterpartyId == null) {
+            return "SecurePay";
+        }
+        return identityService.findById(counterpartyId)
+                .map(UserProfile::getFullName)
+                .orElse("Unknown User");
     }
 }

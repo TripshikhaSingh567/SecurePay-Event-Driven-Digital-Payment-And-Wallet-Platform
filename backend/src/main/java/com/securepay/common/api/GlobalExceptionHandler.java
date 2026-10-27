@@ -7,6 +7,14 @@ import com.securepay.identity.api.InvalidAccountTypeException;
 import com.securepay.identity.api.WeakPasswordException;
 import com.securepay.ledger.service.InsufficientFundsException;
 import com.securepay.ledger.service.UnbalancedJournalException;
+import com.securepay.fraud.domain.FraudAlertNotFoundException;
+import com.securepay.transfer.service.exception.InvalidAmountException;
+import com.securepay.transfer.service.exception.AlertAlreadyDecidedException;
+import com.securepay.transfer.service.exception.BeneficiaryBlockedException;
+import com.securepay.transfer.service.exception.BeneficiaryNotFoundException;
+import com.securepay.transfer.service.exception.DailyLimitExceededException;
+import com.securepay.transfer.service.exception.DuplicateBeneficiaryException;
+import com.securepay.transfer.service.exception.RecipientNotAvailableException;
 import com.securepay.wallet.domain.InvalidStateTransitionException;
 import com.securepay.wallet.service.AmountOutOfRangeException;
 import com.securepay.wallet.service.InvalidSignatureException;
@@ -190,12 +198,132 @@ public class GlobalExceptionHandler {
         String correlationId = CorrelationIdFilter.getCorrelationId();
         log.warn("Insufficient funds [correlationId={}]: {}", correlationId, ex.getMessage());
         ErrorResponse body = new ErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
                 "INSUFFICIENT_FUNDS",
                 ex.getMessage(),
                 correlationId
         );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(RecipientNotAvailableException.class)
+    public ResponseEntity<ErrorResponse> handleRecipientNotAvailable(RecipientNotAvailableException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Recipient not available [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                "RECIPIENT_NOT_AVAILABLE",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(BeneficiaryBlockedException.class)
+    public ResponseEntity<ErrorResponse> handleBeneficiaryBlocked(BeneficiaryBlockedException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Beneficiary blocked [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                "BENEFICIARY_BLOCKED",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(DailyLimitExceededException.class)
+    public ResponseEntity<ErrorResponse> handleDailyLimitExceeded(DailyLimitExceededException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Daily limit exceeded [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                "DAILY_LIMIT_EXCEEDED",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(DuplicateBeneficiaryException.class)
+    public ResponseEntity<ErrorResponse> handleDuplicateBeneficiary(DuplicateBeneficiaryException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Duplicate beneficiary [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "DUPLICATE_BENEFICIARY",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(BeneficiaryNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleBeneficiaryNotFound(BeneficiaryNotFoundException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Beneficiary not found [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                "BENEFICIARY_NOT_FOUND",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(InvalidAmountException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidAmount(InvalidAmountException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Invalid transfer amount [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "INVALID_AMOUNT",
+                ex.getMessage(),
+                correlationId
+        );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(FraudAlertNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleFraudAlertNotFound(FraudAlertNotFoundException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Fraud alert not found [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                "FRAUD_ALERT_NOT_FOUND",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(AlertAlreadyDecidedException.class)
+    public ResponseEntity<ErrorResponse> handleAlertAlreadyDecided(AlertAlreadyDecidedException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Alert already decided [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "ALERT_ALREADY_DECIDED",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT)
                 .contentType(APPLICATION_JSON_UTF8)
                 .body(body);
     }
