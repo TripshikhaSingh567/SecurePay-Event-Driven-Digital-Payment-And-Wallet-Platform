@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/auth/AuthContext';
-import { walletApi, TopupInitResponse } from '@/api/client';
+import { walletApi, TopupInitResponse, ApiError } from '@/api/client';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/Alert';
+import { ErrorCard } from '@/components/ui/ErrorCard';
 import { useToast } from '@/components/ui/Toast';
 import { formatINR } from '@/lib/money';
 import {
@@ -52,7 +53,8 @@ function loadRazorpayScript(): Promise<boolean> {
 }
 
 export const WalletPage: React.FC = () => {
-  const { profile } = useAuth();
+  const { profile, loading, isAuthenticated } = useAuth();
+  const isAuthReady = !loading && isAuthenticated;
   const { showToast } = useToast();
   const queryClient = useQueryClient();
 
@@ -67,16 +69,27 @@ export const WalletPage: React.FC = () => {
   const {
     data: wallet,
     isLoading: isWalletLoading,
+    isError: isWalletError,
+    error: walletError,
     refetch: refetchWallet,
   } = useQuery({
     queryKey: ['wallet'],
     queryFn: () => walletApi.getWallet(),
+    enabled: isAuthReady,
+    retry: 2,
   });
 
   // Fetch wallet summary
-  const { data: summary, refetch: refetchSummary } = useQuery({
+  const {
+    data: summary,
+    isError: isSummaryError,
+    error: summaryError,
+    refetch: refetchSummary,
+  } = useQuery({
     queryKey: ['walletSummary'],
     queryFn: () => walletApi.getSummary(),
+    enabled: isAuthReady,
+    retry: 2,
   });
 
   const numericRupees = Number(rupees);
@@ -252,6 +265,23 @@ export const WalletPage: React.FC = () => {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
         {/* Left Column: Wallet Balances & Metrics */}
         <div className="space-y-6 lg:col-span-1">
+          {isWalletError && (
+            <ErrorCard
+              title="Failed to load balance"
+              message={(walletError as ApiError)?.message || 'Unable to retrieve wallet balance.'}
+              correlationId={(walletError as ApiError)?.correlationId}
+              onRetry={() => refetchWallet()}
+            />
+          )}
+          {isSummaryError && !isWalletError && (
+            <ErrorCard
+              title="Failed to load summary"
+              message={(summaryError as ApiError)?.message || 'Unable to retrieve wallet summary metrics.'}
+              correlationId={(summaryError as ApiError)?.correlationId}
+              onRetry={() => refetchSummary()}
+            />
+          )}
+
           {/* Main Balance Card */}
           <Card className="border-border/80 bg-gradient-to-br from-card to-surface shadow-sm">
             <CardHeader className="pb-2">

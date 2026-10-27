@@ -1,11 +1,12 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/auth/AuthContext';
-import { walletApi, transactionApi, TransactionItemResponse } from '@/api/client';
+import { walletApi, transactionApi, TransactionItemResponse, ApiError } from '@/api/client';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorCard } from '@/components/ui/ErrorCard';
 import { formatINR } from '@/lib/money';
 import {
   Wallet,
@@ -21,30 +22,39 @@ import {
 import { Link } from 'react-router-dom';
 
 export const CustomerDashboard: React.FC = () => {
-  const { profile } = useAuth();
+  const { profile, loading, isAuthenticated } = useAuth();
+  const isAuthReady = !loading && isAuthenticated;
 
   const maskedSub = profile?.sub
     ? `${profile.sub.slice(0, 8)}...${profile.sub.slice(-4)}`
     : 'Unknown';
 
-  // Fetch real summary from backend
+  // Fetch real summary from backend (gated on auth state, capped retries)
   const {
     data: summary,
     isLoading: isSummaryLoading,
+    isError: isSummaryError,
+    error: summaryError,
     refetch: refetchSummary,
   } = useQuery({
     queryKey: ['walletSummary'],
     queryFn: () => walletApi.getSummary(),
+    enabled: isAuthReady,
+    retry: 2,
   });
 
-  // Fetch recent 5 transactions from backend
+  // Fetch recent 5 transactions from backend (gated on auth state, capped retries)
   const {
     data: txData,
     isLoading: isTxLoading,
+    isError: isTxError,
+    error: txError,
     refetch: refetchTx,
   } = useQuery({
     queryKey: ['recentTransactions'],
     queryFn: () => transactionApi.getTransactions(0, 5, 'createdAt,desc'),
+    enabled: isAuthReady,
+    retry: 2,
   });
 
   const recentTransactions = txData?.content || [];
@@ -71,6 +81,7 @@ export const CustomerDashboard: React.FC = () => {
           <Button
             size="sm"
             variant="ghost"
+            title="Refresh dashboard data"
             onClick={() => {
               refetchSummary();
               refetchTx();
@@ -134,6 +145,19 @@ export const CustomerDashboard: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Summary Error Card if request failed */}
+      {isSummaryError && (
+        <ErrorCard
+          title="Failed to load wallet metrics"
+          message={
+            (summaryError as ApiError)?.message ||
+            'Could not retrieve your wallet balance. Please check your connection or retry.'
+          }
+          correlationId={(summaryError as ApiError)?.correlationId}
+          onRetry={() => refetchSummary()}
+        />
+      )}
 
       {/* Real Financial Metrics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -228,7 +252,17 @@ export const CustomerDashboard: React.FC = () => {
           </Link>
         </div>
 
-        {isTxLoading ? (
+        {isTxError ? (
+          <ErrorCard
+            title="Failed to load recent transactions"
+            message={
+              (txError as ApiError)?.message ||
+              'Could not retrieve recent transactions. Please retry.'
+            }
+            correlationId={(txError as ApiError)?.correlationId}
+            onRetry={() => refetchTx()}
+          />
+        ) : isTxLoading ? (
           <div className="p-8 text-center text-sm text-muted-foreground">
             <RefreshCw className="h-5 w-5 animate-spin mx-auto text-primary mb-2" />
             Loading ledger activity...
@@ -298,17 +332,20 @@ export const CustomerDashboard: React.FC = () => {
                                 ? 'successful'
                                 : tx.status === 'PENDING'
                                 ? 'pending'
-                                : 'failed'
+                                : tx.status === 'FAILED'
+                                ? 'failed'
+                                : 'reversed'
                             }
                             statusDot
                           >
                             {tx.status}
                           </Badge>
                         </td>
-                        <td className="py-3 px-4 text-xs text-muted-foreground text-right whitespace-nowrap">
+                        <td className="py-3 px-4 text-xs text-muted-foreground text-right">
                           {new Date(tx.createdAt).toLocaleDateString('en-IN', {
-                            month: 'short',
                             day: 'numeric',
+                            month: 'short',
+                            year: 'numeric',
                           })}
                         </td>
                       </tr>

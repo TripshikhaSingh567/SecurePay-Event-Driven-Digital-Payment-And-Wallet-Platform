@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { transactionApi, TransactionItemResponse } from '@/api/client';
+import { useAuth } from '@/auth/AuthContext';
+import { transactionApi, TransactionItemResponse, ApiError } from '@/api/client';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
 import { Dialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/EmptyState';
+import { ErrorCard } from '@/components/ui/ErrorCard';
 import { formatINR } from '@/lib/money';
 import {
   ArrowDownLeft,
@@ -17,6 +19,9 @@ import {
 } from 'lucide-react';
 
 export const ActivityPage: React.FC = () => {
+  const { loading, isAuthenticated } = useAuth();
+  const isAuthReady = !loading && isAuthenticated;
+
   const [page, setPage] = useState<number>(0);
   const pageSize = 10;
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
@@ -24,11 +29,15 @@ export const ActivityPage: React.FC = () => {
   const {
     data: pagedData,
     isLoading,
+    isError,
+    error,
     refetch,
     isRefetching,
   } = useQuery({
     queryKey: ['transactions', page, pageSize],
     queryFn: () => transactionApi.getTransactions(page, pageSize, 'createdAt,desc'),
+    enabled: isAuthReady,
+    retry: 2,
   });
 
   const { data: detailData, isLoading: isDetailLoading } = useQuery({
@@ -109,7 +118,19 @@ export const ActivityPage: React.FC = () => {
           </div>
         </CardHeader>
         <CardContent className="p-0">
-          {isLoading ? (
+          {isError ? (
+            <div className="p-6">
+              <ErrorCard
+                title="Failed to load transaction history"
+                message={
+                  (error as ApiError)?.message ||
+                  'Could not retrieve ledger activity from the server.'
+                }
+                correlationId={(error as ApiError)?.correlationId}
+                onRetry={() => refetch()}
+              />
+            </div>
+          ) : isLoading ? (
             <div className="py-16 text-center text-muted-foreground text-sm space-y-2">
               <RefreshCw className="h-6 w-6 animate-spin mx-auto text-primary" />
               <p>Loading transactions from double-entry ledger...</p>

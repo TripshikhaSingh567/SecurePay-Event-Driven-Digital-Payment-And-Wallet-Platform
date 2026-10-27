@@ -1,7 +1,14 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { User } from 'oidc-client-ts';
 import { userManager, loginRedirect, logoutRedirect } from './authService';
-import { registerAuthInterceptors, identityApi, UserProfileResponse } from '@/api/client';
+import {
+  registerAuthInterceptors,
+  identityApi,
+  UserProfileResponse,
+  AuthErrorInfo,
+  AUTH_RETRY_SESSION_KEY,
+} from '@/api/client';
+import { SessionErrorScreen } from '@/components/auth/SessionErrorScreen';
 
 export interface AuthContextType {
   user: User | null;
@@ -10,6 +17,8 @@ export interface AuthContextType {
   accountType: 'CUSTOMER' | 'MERCHANT' | 'ADMIN' | null;
   loading: boolean;
   isAuthenticated: boolean;
+  sessionLoopError: AuthErrorInfo | null;
+  clearSessionLoopError: () => void;
   login: (returnUrl?: string) => Promise<void>;
   logout: () => Promise<void>;
   setUserFromCallback: (user: User, profile: UserProfileResponse) => void;
@@ -21,6 +30,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfileResponse | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
+  const [sessionLoopError, setSessionLoopError] = useState<AuthErrorInfo | null>(null);
 
   // Extract roles from profile or token claims
   const roles: string[] = React.useMemo(() => {
@@ -50,23 +60,42 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   }, []);
 
   const logout = useCallback(async () => {
+    try {
+      sessionStorage.removeItem(AUTH_RETRY_SESSION_KEY);
+    } catch {
+      // ignore
+    }
     setUser(null);
     setProfile(null);
+    setSessionLoopError(null);
     await logoutRedirect();
   }, []);
 
-  // Register in-memory token provider and 401 handler for central apiClient
+  const clearSessionLoopError = useCallback(() => {
+    try {
+      sessionStorage.removeItem(AUTH_RETRY_SESSION_KEY);
+    } catch {
+      // ignore
+    }
+    setSessionLoopError(null);
+  }, []);
+
+  // Register central 401 interceptor & loop guard handler
   useEffect(() => {
     registerAuthInterceptors(
-      () => user?.access_token || null,
+      null, // uses getAccessToken directly from userManager at request time
       () => {
-        // Trigger re-login on 401
+        // Trigger re-login on first 401 in session
         login(window.location.pathname);
+      },
+      (errorInfo) => {
+        // On second 401 in session: STOP redirecting and display error screen
+        setSessionLoopError(errorInfo);
       }
     );
-  }, [user, login]);
+  }, [login]);
 
-  // Initial load check: since tokens are strictly in memory, user is null on initial page load
+  // Initial load check: load stored user from in-memory userManager
   useEffect(() => {
     userManager.getUser().then((storedUser) => {
       if (storedUser && !storedUser.expired) {
@@ -90,6 +119,21 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
   }, []);
 
+  // If a second 401 occurred in this session, render the Loop Guard error screen
+  if (sessionLoopError) {
+    return (
+      <SessionErrorScreen
+        correlationId={sessionLoopError.correlationId}
+        message={sessionLoopError.message}
+        onRetry={async () => {
+          clearSessionLoopError();
+          await login(window.location.pathname);
+        }}
+        onSignOut={logout}
+      />
+    );
+  }
+
   return (
     <AuthContext.Provider
       value={{
@@ -99,6 +143,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         accountType,
         loading,
         isAuthenticated: Boolean(user && !user.expired),
+        sessionLoopError,
+        clearSessionLoopError,
         login,
         logout,
         setUserFromCallback,

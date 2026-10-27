@@ -1,7 +1,11 @@
 /**
  * Centralized API Client for SecurePay
- * Maps standard API errors, attaches Bearer token, and handles 401 re-authentication.
+ * Maps standard API errors, attaches Bearer token directly from auth service,
+ * and guards against infinite 401 re-authentication loops.
  */
+import { getAccessToken } from '@/auth/authService';
+
+export const AUTH_RETRY_SESSION_KEY = 'securepay_auth_relogin_attempted';
 
 export interface ApiErrorResponse {
   status: number;
@@ -9,6 +13,12 @@ export interface ApiErrorResponse {
   message: string;
   correlationId?: string;
   timestamp?: string;
+}
+
+export interface AuthErrorInfo {
+  correlationId?: string;
+  message?: string;
+  status?: number;
 }
 
 export class ApiError extends Error {
@@ -32,22 +42,67 @@ export interface RequestOptions extends RequestInit {
   idempotencyKey?: string;
 }
 
-// Token provider and 401 handler registrations
-let tokenProvider: (() => string | null) | null = null;
-let unauthorizedHandler: (() => void) | null = null;
+// Token provider and 401 / loop guard handler registrations
+type TokenProviderFn = () => Promise<string | null> | string | null;
+type UnauthorizedHandlerFn = (correlationId?: string) => void;
+type AuthErrorHandlerFn = (info: AuthErrorInfo) => void;
+
+let customTokenProvider: TokenProviderFn | null = null;
+let unauthorizedHandler: UnauthorizedHandlerFn | null = null;
+let authErrorHandler: AuthErrorHandlerFn | null = null;
 
 export function registerAuthInterceptors(
-  getToken: () => string | null,
-  onUnauthorized: () => void
+  getToken: TokenProviderFn | null,
+  onUnauthorized: UnauthorizedHandlerFn,
+  onAuthError?: AuthErrorHandlerFn
 ) {
-  tokenProvider = getToken;
+  customTokenProvider = getToken;
   unauthorizedHandler = onUnauthorized;
+  if (onAuthError) {
+    authErrorHandler = onAuthError;
+  }
+}
+
+/**
+ * Loop guard: a 401 may trigger at most ONE automatic re-login per browser session.
+ * On a second 401, stop redirecting and trigger the error screen handler.
+ */
+export function handle401LoopGuard(errorData: ApiErrorResponse): boolean {
+  let alreadyRetried = false;
+  try {
+    alreadyRetried = sessionStorage.getItem(AUTH_RETRY_SESSION_KEY) === 'true';
+  } catch {
+    // SessionStorage may not be accessible in all environments
+  }
+
+  if (!alreadyRetried) {
+    try {
+      sessionStorage.setItem(AUTH_RETRY_SESSION_KEY, 'true');
+    } catch {
+      // ignore
+    }
+    if (unauthorizedHandler) {
+      unauthorizedHandler(errorData.correlationId);
+    }
+    return true;
+  } else {
+    // Second 401: stop redirecting and trigger error display
+    if (authErrorHandler) {
+      authErrorHandler({
+        correlationId: errorData.correlationId,
+        message: errorData.message,
+        status: errorData.status,
+      });
+    }
+    return false;
+  }
 }
 
 export async function apiClient<T>(endpoint: string, options: RequestOptions = {}): Promise<T> {
   const { token, idempotencyKey, headers = {}, ...rest } = options;
 
   const url = `${BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const isPublic = endpoint.startsWith('/api/public');
 
   const requestHeaders = new Headers(headers);
   if (!requestHeaders.has('Content-Type') && !(rest.body instanceof FormData)) {
@@ -64,8 +119,32 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
     requestHeaders.set('Idempotency-Key', idempotencyKey);
   }
 
-  // In-memory Bearer token
-  const activeToken = token || (tokenProvider ? tokenProvider() : null);
+  // Obtain active token at request time:
+  // 1. Explicit token in options
+  // 2. Custom token provider (if registered)
+  // 3. Directly from authService (userManager.getUser())
+  let activeToken: string | null = token || null;
+  if (!activeToken) {
+    if (customTokenProvider) {
+      activeToken = await customTokenProvider();
+    } else {
+      activeToken = await getAccessToken();
+    }
+  }
+
+  // If endpoint is not public and no token is available, do NOT send the request
+  if (!isPublic && !activeToken) {
+    const correlationId = requestHeaders.get('X-Correlation-Id') || crypto.randomUUID();
+    const errorData: ApiErrorResponse = {
+      status: 401,
+      code: 'UNAUTHORIZED',
+      message: 'Authentication token not available. Please sign in.',
+      correlationId,
+    };
+    handle401LoopGuard(errorData);
+    throw new ApiError(errorData);
+  }
+
   if (activeToken) {
     requestHeaders.set('Authorization', `Bearer ${activeToken}`);
   }
@@ -86,10 +165,6 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
   }
 
   if (!response.ok) {
-    if (response.status === 401 && unauthorizedHandler) {
-      unauthorizedHandler();
-    }
-
     let errorData: ApiErrorResponse;
     try {
       errorData = await response.json();
@@ -101,7 +176,21 @@ export async function apiClient<T>(endpoint: string, options: RequestOptions = {
         correlationId: response.headers.get('X-Correlation-Id') || undefined,
       };
     }
+
+    if (response.status === 401) {
+      handle401LoopGuard(errorData);
+    }
+
     throw new ApiError(errorData);
+  }
+
+  // On successful authenticated 200/2xx, clear the re-login attempt flag
+  if (activeToken) {
+    try {
+      sessionStorage.removeItem(AUTH_RETRY_SESSION_KEY);
+    } catch {
+      // ignore
+    }
   }
 
   if (response.status === 204) {
@@ -147,7 +236,6 @@ export const publicApi = {
 export const identityApi = {
   getMe: (token?: string) => apiClient<UserProfileResponse>('/api/me', { token }),
 };
-
 
 export interface WalletResponse {
   id: string;

@@ -73,3 +73,20 @@ export async function handleCallback(): Promise<User> {
   }
   return user;
 }
+
+
+/**
+ * Directly obtain the current valid access token from UserManager.
+ * Reads directly from in-memory user store without relying on React state.
+ */
+export async function getAccessToken(): Promise<string | null> {
+  try {
+    const user = await userManager.getUser();
+    if (user && !user.expired && user.access_token) {
+      return user.access_token;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
