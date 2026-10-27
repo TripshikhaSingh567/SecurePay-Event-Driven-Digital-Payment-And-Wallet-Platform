@@ -277,7 +277,7 @@ public class AdminFraudAlertServiceImpl implements AdminFraudAlertService {
 
         Object parsedRules;
         try {
-            parsedRules = objectMapper.readValue(alert.getTriggeredRules(), JsonNode.class);
+            parsedRules = objectMapper.readTree(alert.getTriggeredRules());
         } catch (Exception e) {
             parsedRules = alert.getTriggeredRules();
         }

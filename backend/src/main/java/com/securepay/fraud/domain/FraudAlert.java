@@ -1,6 +1,9 @@
 package com.securepay.fraud.domain;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
+
 import java.time.Instant;
 import java.util.UUID;
 
@@ -22,6 +25,7 @@ public class FraudAlert {
     @Column(name = "severity", nullable = false, length = 20)
     private FraudSeverity severity;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "triggered_rules", nullable = false, columnDefinition = "jsonb")
     private String triggeredRules;
 
