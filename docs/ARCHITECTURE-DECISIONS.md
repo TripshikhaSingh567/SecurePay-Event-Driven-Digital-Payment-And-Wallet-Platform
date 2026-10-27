@@ -64,8 +64,8 @@ Reconciliation job: polls Razorpay for orders pending longer than N minutes. Web
 |---|---|---|
 | V1 | 1 | `outbox_event`, `processed_event`, `idempotency_key`, `audit_log`, `application_configuration` |
 | V2 | 2 | `user_profile` (id = Keycloak `sub`), `security_activity` |
-| V3 | 3 | `ledger_account`, `ledger_journal`, `ledger_entry`, `transaction`, `payment_order`, `payment_attempt` |
-| V4 | 4 | `beneficiary`, `saga_instance`, `transfer` |
+| V3 | 3 | `ledger_account`, `journal_entry`, `transaction`, `payment_order`, `payment_attempt` |
+| V4 | 4 / 6A | `beneficiary`, `saga_instance`, `fraud_alert` (with `triggered_rules` jsonb, updated `transaction` status constraint) |
 | V5 | 5 | `payment_request`, `refund`, `api_key` (public key id + secret hash, scopes, status, last_used_at) |
 | V6 | 6 | `fraud_alert` (triggered rules as JSON), `investigation_case`, `case_decision`, `failed_event` |
 

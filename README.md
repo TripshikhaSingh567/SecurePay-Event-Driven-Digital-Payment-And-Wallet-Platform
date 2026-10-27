@@ -7,7 +7,7 @@
 ## 1. System Architecture
 
 - **Backend**: Java 21, Spring Boot 4.1.1, Spring Framework 7, Spring Security 7 (Resource Server, JWT with `securepay-api` audience), Hibernate 7, Jackson 3 (`tools.jackson.*`).
-- **Database & Migration**: PostgreSQL 16.15-alpine, Flyway migration (`V1__baseline.sql`).
+- **Database & Migration**: PostgreSQL 16.15-alpine, Flyway migrations (`V1` to `V4`: baseline, user profile, ledger & topups, transfers saga & fraud).
 - **Event Streaming**: Apache Kafka 3.9.0 (KRaft mode), transactional outbox pattern, bounded retries with Dead-Letter Recoverer (`securepay-dlt`).
 - **Identity & Access**: Keycloak 26.7.5, OpenID Connect (OIDC), PKCE S256, realm roles (`CUSTOMER`, `MERCHANT`, `ADMIN`).
 - **Frontend**: React 18, TypeScript, Vite 6, Tailwind CSS, shadcn/ui primitives, TanStack Query, React Router v6, Lucide icons, `oidc-client-ts`.
@@ -66,6 +66,10 @@ Verify endpoints:
 - **Public Ping**: `GET http://localhost:8081/api/public/ping`
 - **Public Register**: `POST http://localhost:8081/api/public/register` (Account registration: `CUSTOMER` or `MERCHANT`, triggers email verification)
 - **Identity Me**: `GET http://localhost:8081/api/me` (Authenticated, lazily creates and retrieves profile)
+- **Wallet & Ledger**: `GET http://localhost:8081/api/wallet/summary`, `GET http://localhost:8081/api/transactions`
+- **Beneficiaries**: `POST http://localhost:8081/api/beneficiaries`, `GET http://localhost:8081/api/beneficiaries`
+- **Transfers**: `POST http://localhost:8081/api/transfers` (Idempotent, executes hold saga with fraud evaluation)
+- **Admin Fraud Alerts**: `GET http://localhost:8081/api/admin/fraud-alerts`, `GET http://localhost:8081/api/admin/fraud-alerts/{id}`, `POST http://localhost:8081/api/admin/fraud-alerts/{id}/approve`, `POST http://localhost:8081/api/admin/fraud-alerts/{id}/reject`
 - **Swagger UI**: `http://localhost:8081/swagger-ui.html`
 - **OpenAPI Docs**: `http://localhost:8081/v3/api-docs`
 
@@ -102,9 +106,9 @@ npm run build
 | :--- | :--- | :--- |
 | **Phase 1: Foundation & Infra** | **COMPLETED** | Docker compose (Postgres, Keycloak, Kafka, Mailpit), Spring Boot 4.1 backend scaffold, Flyway V1 baseline, Testcontainers tests, Actuator health, frontend scaffold with Vite & React. |
 | **Phase 2: Auth & User Management** | **COMPLETED** | Backend registration (`POST /api/public/register`), Keycloak Admin API service account automation, Flyway V2 migration (`user_profile`, `security_activity`), email verification action tokens with subject "Verify email", lazy user profile creation (`GET /api/me`), frontend fintech design system, public landing page, registration with live password checklist, Keycloak OIDC PKCE login (`/login`, `/auth/callback`), role-based routing (`/app`, `/merchant`, `/admin`), and responsive app shells. |
-| **Phase 3: Ledger & Wallet Core** | *Planned* | Immutable double-entry ledger, multi-currency support (INR primary), wallet debit/credit with strict non-negative invariant and row locks. |
-| **Phase 4: Payments & Gateways** | *Planned* | Razorpay test checkout integration, webhook signature verification, wallet top-up, P2P transfers with idempotency keys. |
-| **Phase 5: Fraud Engine & Limits** | *Planned* | Kafka stream consumer, rule-based velocity and volume checks, risk scoring, suspicious activity flags, admin review triggers. |
+| **Phase 3: Ledger & Wallet Core** | **COMPLETED** | Immutable double-entry ledger, multi-currency support (INR paise), wallet debit/credit with strict non-negative invariant (`CHECK balance_minor >= 0`), pessimistic row locks (`SELECT ... FOR UPDATE` in ascending ID order), wallet summary (`/api/wallet/summary`) and transaction history (`/api/transactions`). |
+| **Phase 4: Payments & Gateways (Top-ups)** | **COMPLETED** | Razorpay test checkout integration, webhook and checkout signature verification, idempotent wallet top-up, transactional outbox publishing (`securepay.wallet.topup`), and automated clearing ledger journals (`RAZORPAY_CLEARING`). |
+| **Phase 5 / Feature 6A: Transfers, Fraud Saga & Admin Review** | **COMPLETED** | Beneficiary management with user ownership isolation (`/api/beneficiaries`), idempotent P2P transfer initiation (`POST /api/transfers`), transactional hold ledgering (`TRANSFER_HOLD`), outbox event publishing (`TRANSFER_REQUESTED`), asynchronous Kafka saga orchestration, deterministic fraud scoring engine (rules R1-R5), admin fraud alert management (`/api/admin/fraud-alerts`), review details with explained rules, approve/reject endpoints, and 409 conflict checks. |
 | **Phase 6: Merchant API & Checkout** | *Planned* | Merchant checkout SDK/widget, payment links, refund processing, automated settlement batch jobs. |
 | **Phase 7: Observability & Production Hardening** | *Planned* | Structured JSON logging with trace IDs, Prometheus metrics, Grafana dashboards, rate-limiting, load testing. |
 
