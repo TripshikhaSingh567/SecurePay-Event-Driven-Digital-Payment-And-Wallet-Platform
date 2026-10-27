@@ -7,10 +7,12 @@ import com.securepay.identity.domain.SecurityActivity;
 import com.securepay.identity.domain.UserProfile;
 import com.securepay.identity.repo.SecurityActivityRepository;
 import com.securepay.identity.repo.UserProfileRepository;
+import com.securepay.ledger.service.LedgerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -23,14 +25,20 @@ public class RegistrationServiceImpl implements RegistrationService {
     private final KeycloakAdminClient keycloakAdminClient;
     private final UserProfileRepository userProfileRepository;
     private final SecurityActivityRepository securityActivityRepository;
+    private final LedgerService ledgerService;
+    private final TransactionTemplate transactionTemplate;
 
     public RegistrationServiceImpl(
             KeycloakAdminClient keycloakAdminClient,
             UserProfileRepository userProfileRepository,
-            SecurityActivityRepository securityActivityRepository) {
+            SecurityActivityRepository securityActivityRepository,
+            LedgerService ledgerService,
+            PlatformTransactionManager transactionManager) {
         this.keycloakAdminClient = keycloakAdminClient;
         this.userProfileRepository = userProfileRepository;
         this.securityActivityRepository = securityActivityRepository;
+        this.ledgerService = ledgerService;
+        this.transactionTemplate = new TransactionTemplate(transactionManager);
     }
 
     @Override
@@ -54,8 +62,8 @@ public class RegistrationServiceImpl implements RegistrationService {
             // Trigger email verification
             keycloakAdminClient.sendVerifyEmail(userId);
 
-            // Persist local user profile
-            persistUserProfile(userUuid, normalizedEmail, request);
+            // Persist local user profile and wallet account in same DB transaction
+            persistUserProfileAndWallet(userUuid, normalizedEmail, request);
 
             // Record security activity
             securityActivityRepository.save(new SecurityActivity(
@@ -95,18 +103,20 @@ public class RegistrationServiceImpl implements RegistrationService {
         }
     }
 
-    @Transactional
-    protected void persistUserProfile(UUID userUuid, String email, RegisterRequest request) {
-        UserProfile profile = new UserProfile(
-                userUuid,
-                email,
-                request.fullName().trim(),
-                request.accountType(),
-                "ACTIVE",
-                false,
-                Instant.now(),
-                Instant.now()
-        );
-        userProfileRepository.save(profile);
+    protected void persistUserProfileAndWallet(UUID userUuid, String email, RegisterRequest request) {
+        transactionTemplate.executeWithoutResult(status -> {
+            UserProfile profile = new UserProfile(
+                    userUuid,
+                    email,
+                    request.fullName().trim(),
+                    request.accountType(),
+                    "ACTIVE",
+                    false,
+                    Instant.now(),
+                    Instant.now()
+            );
+            userProfileRepository.save(profile);
+            ledgerService.getOrCreateWalletAccount(userUuid);
+        });
     }
 }
