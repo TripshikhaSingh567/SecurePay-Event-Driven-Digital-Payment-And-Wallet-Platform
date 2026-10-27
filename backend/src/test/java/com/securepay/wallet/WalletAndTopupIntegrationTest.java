@@ -354,4 +354,39 @@ class WalletAndTopupIntegrationTest {
         PaymentOrder po = paymentOrderRepository.findByTransactionId(init.transactionId()).orElseThrow();
         assertThat(po.getStatus()).isEqualTo(PaymentOrderStatus.FAILED);
     }
+
+    @Test
+    @DisplayName("GET /api/wallet/summary with JWT (azp=securepay-web, aud=securepay-api, realm role CUSTOMER, UUID sub) returns 200")
+    void getWalletSummaryWithWebCustomerTokenReturns200() throws Exception {
+        mockMvc.perform(get("/api/wallet/summary")
+                        .with(jwt().jwt(builder -> builder
+                                .subject(user1Id.toString())
+                                .claim("azp", "securepay-web")
+                                .claim("email", "test.customer@securepay.local")
+                                .claim("realm_access", java.util.Map.of("roles", List.of("CUSTOMER")))
+                                .audience(List.of("securepay-api"))
+                        ).authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currency").value("INR"))
+                .andExpect(jsonPath("$.balanceMinor").isNumber())
+                .andExpect(jsonPath("$.totalTopupsMinor").isNumber())
+                .andExpect(jsonPath("$.pendingTopupsCount").isNumber());
+    }
+
+    @Test
+    @DisplayName("GET /api/transactions with JWT (azp=securepay-web, aud=securepay-api, realm role CUSTOMER, UUID sub) returns 200")
+    void getTransactionsWithWebCustomerTokenReturns200() throws Exception {
+        mockMvc.perform(get("/api/transactions")
+                        .with(jwt().jwt(builder -> builder
+                                .subject(user1Id.toString())
+                                .claim("azp", "securepay-web")
+                                .claim("email", "test.customer@securepay.local")
+                                .claim("realm_access", java.util.Map.of("roles", List.of("CUSTOMER")))
+                                .audience(List.of("securepay-api"))
+                        ).authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content").isArray())
+                .andExpect(jsonPath("$.page").value(0))
+                .andExpect(jsonPath("$.totalElements").isNumber());
+    }
 }
