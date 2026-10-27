@@ -17,3 +17,14 @@ export function formatINR(paise: number | bigint): string {
   const rupees = numericPaise / 100;
   return inrFormatter.format(rupees);
 }
+
+export function rupeesToPaise(rupees: number): number {
+  if (!Number.isFinite(rupees)) return 0;
+  return Math.round(rupees * 100);
+}
+
+export function paiseToRupees(paise: number | bigint): number {
+  const numericPaise = typeof paise === 'bigint' ? Number(paise) : paise;
+  if (!Number.isFinite(numericPaise)) return 0;
+  return numericPaise / 100;
+}

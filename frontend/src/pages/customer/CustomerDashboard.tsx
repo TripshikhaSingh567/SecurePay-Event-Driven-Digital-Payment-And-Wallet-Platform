@@ -1,5 +1,7 @@
 import React from 'react';
+import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/auth/AuthContext';
+import { walletApi, transactionApi, TransactionItemResponse } from '@/api/client';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -8,11 +10,13 @@ import { formatINR } from '@/lib/money';
 import {
   Wallet,
   ArrowUpRight,
+  ArrowDownLeft,
   PlusCircle,
   Receipt,
   UserCheck,
   ShieldCheck,
-  Lock,
+  Clock,
+  RefreshCw,
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
@@ -22,6 +26,28 @@ export const CustomerDashboard: React.FC = () => {
   const maskedSub = profile?.sub
     ? `${profile.sub.slice(0, 8)}...${profile.sub.slice(-4)}`
     : 'Unknown';
+
+  // Fetch real summary from backend
+  const {
+    data: summary,
+    isLoading: isSummaryLoading,
+    refetch: refetchSummary,
+  } = useQuery({
+    queryKey: ['walletSummary'],
+    queryFn: () => walletApi.getSummary(),
+  });
+
+  // Fetch recent 5 transactions from backend
+  const {
+    data: txData,
+    isLoading: isTxLoading,
+    refetch: refetchTx,
+  } = useQuery({
+    queryKey: ['recentTransactions'],
+    queryFn: () => transactionApi.getTransactions(0, 5, 'createdAt,desc'),
+  });
+
+  const recentTransactions = txData?.content || [];
 
   return (
     <div className="space-y-8 animate-in fade-in-50">
@@ -42,6 +68,16 @@ export const CustomerDashboard: React.FC = () => {
           <Badge variant="outline">
             {profile?.accountType || 'CUSTOMER'}
           </Badge>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              refetchSummary();
+              refetchTx();
+            }}
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+          </Button>
         </div>
       </div>
 
@@ -50,7 +86,7 @@ export const CustomerDashboard: React.FC = () => {
         <CardHeader className="pb-3">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base">Identity & Authentication Details</CardTitle>
+              <CardTitle className="text-base">Identity &amp; Authentication Details</CardTitle>
               <CardDescription>Live data verified from backend /api/me</CardDescription>
             </div>
             <div className="h-8 w-8 rounded-lg bg-primary-subtle text-primary flex items-center justify-center">
@@ -99,9 +135,10 @@ export const CustomerDashboard: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Financial Metrics Cards */}
+      {/* Real Financial Metrics Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <Card>
+        {/* Available Wallet Balance */}
+        <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               <span>Available Wallet Balance</span>
@@ -110,10 +147,10 @@ export const CustomerDashboard: React.FC = () => {
           </CardHeader>
           <CardContent>
             <div className="text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
-              {formatINR(0)}
+              {isSummaryLoading ? '...' : formatINR(summary?.balanceMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              0 paise • Strict integer minor units
+              {(summary?.balanceMinor ?? 0).toLocaleString()} paise • Strict integer minor units
             </p>
             <div className="mt-4 flex gap-2">
               <Link to="/app/wallet" className="flex-1">
@@ -132,71 +169,156 @@ export const CustomerDashboard: React.FC = () => {
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Lifetime Top-ups */}
+        <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Ledger Verification</span>
+              <span>Total Successful Top-ups</span>
               <ShieldCheck className="h-4 w-4 text-emerald-600" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-extrabold tracking-tight text-foreground">
-              Balanced
+            <div className="text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
+              {isSummaryLoading ? '...' : formatINR(summary?.totalTopupsMinor ?? 0)}
             </div>
             <p className="text-xs text-emerald-600 font-medium mt-1">
-              100% Equal debits and credits
+              Verified server-side via Razorpay
             </p>
             <div className="mt-4 text-xs text-muted-foreground pt-3 border-t border-border">
-              Double-entry invariant: <code className="text-foreground">balance &gt;= 0</code>
+              Persisted in double-entry ledger journals
             </div>
           </CardContent>
         </Card>
 
-        <Card>
+        {/* Pending Operations */}
+        <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>KYC Verification Tier</span>
-              <Lock className="h-4 w-4 text-primary" />
+              <span>Pending Top-ups</span>
+              <Clock className="h-4 w-4 text-amber-500" />
             </div>
           </CardHeader>
           <CardContent>
-            <div className="text-3xl font-extrabold tracking-tight text-foreground">
-              Tier 1
+            <div className="text-3xl font-extrabold tracking-tight tabular-nums text-foreground">
+              {isSummaryLoading ? '...' : summary?.pendingTopupsCount ?? 0}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Simulated academic test limits apply
+              Auto-reconciled every 2 minutes
             </p>
             <div className="mt-4 text-xs text-muted-foreground pt-3 border-t border-border">
-              Monthly Limit: <span className="font-semibold text-foreground">{formatINR(10000000)}</span>
+              Reconciles with Razorpay order status
             </div>
           </CardContent>
         </Card>
       </div>
 
-      {/* Honest Empty State for Transactions */}
+      {/* Recent Transactions Section */}
       <div className="space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold tracking-tight text-foreground">
-            Recent Transactions
-          </h2>
-          <Link to="/app/activity" className="text-xs font-medium text-primary hover:underline">
-            View full history
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">
+              Recent Transactions
+            </h2>
+            <p className="text-xs text-muted-foreground">
+              Last 5 operations recorded on your ledger account.
+            </p>
+          </div>
+          <Link to="/app/activity" className="text-xs font-semibold text-primary hover:underline">
+            View full history &rarr;
           </Link>
         </div>
 
-        <EmptyState
-          icon={Receipt}
-          title="No transactions yet"
-          description="Your wallet is newly initialized. Once you complete simulated top-ups via Razorpay or transfer funds to peers in Phase 3 & 4, all journal entries will appear here."
-          action={
-            <Link to="/app/wallet">
-              <Button size="sm" variant="outline">
-                <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
-                Go to Wallet Top-up
-              </Button>
-            </Link>
-          }
-        />
+        {isTxLoading ? (
+          <div className="p-8 text-center text-sm text-muted-foreground">
+            <RefreshCw className="h-5 w-5 animate-spin mx-auto text-primary mb-2" />
+            Loading ledger activity...
+          </div>
+        ) : recentTransactions.length === 0 ? (
+          <EmptyState
+            icon={Receipt}
+            title="No transactions yet"
+            description="Your wallet is active. Once you complete top-ups through Razorpay or transfer funds, all verified journal entries will appear here."
+            action={
+              <Link to="/app/wallet">
+                <Button size="sm" variant="outline">
+                  <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
+                  Top-up Wallet Now
+                </Button>
+              </Link>
+            }
+          />
+        ) : (
+          <Card className="border-border overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse text-sm">
+                <thead>
+                  <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                    <th className="py-2.5 px-4">Type</th>
+                    <th className="py-2.5 px-4">Reference</th>
+                    <th className="py-2.5 px-4">Amount</th>
+                    <th className="py-2.5 px-4">Status</th>
+                    <th className="py-2.5 px-4 text-right">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {recentTransactions.map((tx: TransactionItemResponse) => {
+                    const isCredit = tx.direction === 'CREDIT';
+                    return (
+                      <tr key={tx.id} className="hover:bg-surface-hover/40 transition-colors">
+                        <td className="py-3 px-4 font-medium text-foreground">
+                          <div className="flex items-center gap-2">
+                            <div
+                              className={`h-7 w-7 rounded-full flex items-center justify-center shrink-0 ${
+                                isCredit
+                                  ? 'bg-emerald-50 text-emerald-600'
+                                  : 'bg-rose-50 text-rose-600'
+                              }`}
+                            >
+                              {isCredit ? (
+                                <ArrowDownLeft className="h-3.5 w-3.5" />
+                              ) : (
+                                <ArrowUpRight className="h-3.5 w-3.5" />
+                              )}
+                            </div>
+                            <span className="font-semibold text-xs">{tx.type}</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-muted-foreground">
+                          {tx.reference || '—'}
+                        </td>
+                        <td className="py-3 px-4 text-xs font-bold tabular-nums">
+                          <span className={isCredit ? 'text-emerald-600' : 'text-foreground'}>
+                            {isCredit ? '+' : '-'} {formatINR(tx.amountMinor)}
+                          </span>
+                        </td>
+                        <td className="py-3 px-4">
+                          <Badge
+                            variant={
+                              tx.status === 'SUCCESSFUL'
+                                ? 'successful'
+                                : tx.status === 'PENDING'
+                                ? 'pending'
+                                : 'failed'
+                            }
+                            statusDot
+                          >
+                            {tx.status}
+                          </Badge>
+                        </td>
+                        <td className="py-3 px-4 text-xs text-muted-foreground text-right whitespace-nowrap">
+                          {new Date(tx.createdAt).toLocaleDateString('en-IN', {
+                            month: 'short',
+                            day: 'numeric',
+                          })}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+        )}
       </div>
     </div>
   );

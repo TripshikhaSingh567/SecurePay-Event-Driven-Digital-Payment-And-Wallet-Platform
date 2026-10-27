@@ -147,3 +147,98 @@ export const publicApi = {
 export const identityApi = {
   getMe: (token?: string) => apiClient<UserProfileResponse>('/api/me', { token }),
 };
+
+
+export interface WalletResponse {
+  id: string;
+  balanceMinor: number;
+  currency: string;
+}
+
+export interface WalletSummaryResponse {
+  balanceMinor: number;
+  currency: string;
+  totalTopupsMinor: number;
+  pendingTopupsCount: number;
+}
+
+export interface TopupInitResponse {
+  transactionId: string;
+  razorpayOrderId: string;
+  amountMinor: number;
+  currency: string;
+  razorpayKeyId: string;
+}
+
+export interface TopupVerifyRequestPayload {
+  razorpay_order_id: string;
+  razorpay_payment_id: string;
+  razorpay_signature: string;
+}
+
+export interface TopupVerifyResponse {
+  transactionId: string;
+  status: string;
+  balanceMinor: number;
+  currency: string;
+}
+
+export interface TransactionItemResponse {
+  id: string;
+  type: string;
+  status: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REVERSED';
+  amountMinor: number;
+  currency: string;
+  direction: 'CREDIT' | 'DEBIT';
+  reference: string;
+  createdAt: string;
+}
+
+export interface TransactionPageResponse {
+  content: TransactionItemResponse[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface TransactionDetailResponse {
+  id: string;
+  type: string;
+  status: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REVERSED';
+  amountMinor: number;
+  currency: string;
+  direction: 'CREDIT' | 'DEBIT';
+  reference: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export const walletApi = {
+  getWallet: (token?: string) => apiClient<WalletResponse>('/api/wallet', { token }),
+  getSummary: (token?: string) => apiClient<WalletSummaryResponse>('/api/wallet/summary', { token }),
+  initTopup: (amountMinor: number, idempotencyKey: string, token?: string) =>
+    apiClient<TopupInitResponse>('/api/wallet/topups', {
+      method: 'POST',
+      idempotencyKey,
+      token,
+      body: JSON.stringify({ amountMinor }),
+    }),
+  verifyTopup: (transactionId: string, data: TopupVerifyRequestPayload, token?: string) =>
+    apiClient<TopupVerifyResponse>(`/api/wallet/topups/${transactionId}/verify`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify(data),
+    }),
+};
+
+export const transactionApi = {
+  getTransactions: (page = 0, size = 10, sort = 'createdAt,desc', token?: string) =>
+    apiClient<TransactionPageResponse>(`/api/transactions?page=${page}&size=${size}&sort=${encodeURIComponent(sort)}`, {
+      token,
+    }),
+  getTransaction: (id: string, token?: string) =>
+    apiClient<TransactionDetailResponse>(`/api/transactions/${id}`, { token }),
+};

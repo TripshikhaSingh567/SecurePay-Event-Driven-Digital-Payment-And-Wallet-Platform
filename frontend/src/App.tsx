@@ -16,6 +16,8 @@ import { ComingSoonPage } from '@/pages/ComingSoonPage';
 
 // Dashboards
 import { CustomerDashboard } from '@/pages/customer/CustomerDashboard';
+import { WalletPage } from '@/pages/customer/WalletPage';
+import { ActivityPage } from '@/pages/customer/ActivityPage';
 import { MerchantDashboard } from '@/pages/merchant/MerchantDashboard';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 
@@ -102,17 +104,7 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<CustomerDashboard />} />
-                <Route
-                  path="wallet"
-                  element={
-                    <ComingSoonPage
-                      featureName="Wallet & Top-up"
-                      phase="Phase 4"
-                      description="Simulated Razorpay payment gateway top-up with cryptographic server-side signature verification."
-                      returnPath="/app"
-                    />
-                  }
-                />
+                <Route path="wallet" element={<WalletPage />} />
                 <Route
                   path="transfers"
                   element={
@@ -135,17 +127,7 @@ export const App: React.FC = () => {
                     />
                   }
                 />
-                <Route
-                  path="activity"
-                  element={
-                    <ComingSoonPage
-                      featureName="Activity & Ledger Statements"
-                      phase="Phase 3"
-                      description="Full double-entry transaction history with journal audit numbers and download capabilities."
-                      returnPath="/app"
-                    />
-                  }
-                />
+                <Route path="activity" element={<ActivityPage />} />
                 <Route
                   path="settings"
                   element={
