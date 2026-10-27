@@ -13,7 +13,7 @@ Write-Host "`n=== Dev Funding Wallet for [$Email] ===" -ForegroundColor Cyan
 Write-Host "Amount: $AmountMinor minor units ($( [Math]::Round($AmountMinor / 100, 2) ) INR)"
 
 $sql = @"
-DO \$\$
+DO `$BODY`$
 DECLARE
     v_user_id UUID;
     v_wallet_id UUID;
@@ -63,7 +63,7 @@ BEGIN
     UPDATE ledger_account SET balance_minor = balance_minor + v_amount, updated_at = NOW() WHERE id = v_wallet_id;
 
     RAISE NOTICE 'Successfully funded wallet % with % paise', v_wallet_id, v_amount;
-END \$\$;
+END `$BODY`$;
 "@
 
 $result = $sql | docker exec -i securepay-postgres psql -U securepay_admin -d securepay

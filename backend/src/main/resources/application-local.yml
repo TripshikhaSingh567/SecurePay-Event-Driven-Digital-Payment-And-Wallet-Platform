@@ -3,9 +3,11 @@ spring:
   config:
     import: "optional:file:../.env[.properties]"
   datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/securepay?sslmode=disable}
     username: ${POSTGRES_USER:securepay_admin}
     password: ${POSTGRES_PASSWORD:securepay_local_dev_secret_change_me}
   flyway:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/securepay?sslmode=disable}
     user: ${POSTGRES_USER:securepay_admin}
     password: ${POSTGRES_PASSWORD:securepay_local_dev_secret_change_me}
 
