@@ -64,9 +64,10 @@ Reconciliation job: polls Razorpay for orders pending longer than N minutes. Web
 |---|---|---|
 | V1 | 1 | `outbox_event`, `processed_event`, `idempotency_key`, `audit_log`, `application_configuration` |
 | V2 | 2 | `user_profile` (id = Keycloak `sub`), `security_activity` |
-| V3 | 3 | `ledger_account`, `ledger_journal`, `ledger_entry`, `transaction`, `payment_order` (unique `razorpay_order_id`, unique `razorpay_payment_id`), `beneficiary` (unique owner + beneficiary), `saga_instance`, `payment_attempt` |
-| V4 | 4 | `payment_request`, `refund`, `api_key` (public key id + secret hash, scopes, status, last_used_at) |
-| V5 | 5 | `fraud_alert` (triggered rules as JSON), `investigation_case`, `case_decision`, `failed_event` |
+| V3 | 3 | `ledger_account`, `ledger_journal`, `ledger_entry`, `transaction`, `payment_order`, `payment_attempt` |
+| V4 | 4 | `beneficiary`, `saga_instance`, `transfer` |
+| V5 | 5 | `payment_request`, `refund`, `api_key` (public key id + secret hash, scopes, status, last_used_at) |
+| V6 | 6 | `fraud_alert` (triggered rules as JSON), `investigation_case`, `case_decision`, `failed_event` |
 
 Seeded demo data goes in a separate profile or script, never in versioned migrations.
 

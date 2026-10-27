@@ -1,9 +1,16 @@
 package com.securepay.common.api;
 
+import com.securepay.common.idempotency.IdempotencyPayloadMismatchException;
 import com.securepay.identity.api.EmailAlreadyRegisteredException;
 import com.securepay.identity.api.IdentityProviderUnavailableException;
 import com.securepay.identity.api.InvalidAccountTypeException;
 import com.securepay.identity.api.WeakPasswordException;
+import com.securepay.ledger.service.InsufficientFundsException;
+import com.securepay.ledger.service.UnbalancedJournalException;
+import com.securepay.wallet.domain.InvalidStateTransitionException;
+import com.securepay.wallet.service.AmountOutOfRangeException;
+import com.securepay.wallet.service.InvalidSignatureException;
+import com.securepay.wallet.service.TransactionNotFoundException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
@@ -14,6 +21,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.server.ResponseStatusException;
@@ -98,6 +106,126 @@ public class GlobalExceptionHandler {
                 correlationId
         );
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(AmountOutOfRangeException.class)
+    public ResponseEntity<ErrorResponse> handleAmountOutOfRange(AmountOutOfRangeException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Amount out of range [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "AMOUNT_OUT_OF_RANGE",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(InvalidSignatureException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidSignature(InvalidSignatureException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Invalid signature [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "INVALID_SIGNATURE",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(TransactionNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleTransactionNotFound(TransactionNotFoundException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Transaction not found [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                "TRANSACTION_NOT_FOUND",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(IdempotencyPayloadMismatchException.class)
+    public ResponseEntity<ErrorResponse> handleIdempotencyPayloadMismatch(IdempotencyPayloadMismatchException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Idempotency payload mismatch [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                "IDEMPOTENCY_PAYLOAD_MISMATCH",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(UnbalancedJournalException.class)
+    public ResponseEntity<ErrorResponse> handleUnbalancedJournal(UnbalancedJournalException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.error("Unbalanced journal error [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "UNBALANCED_JOURNAL",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(InsufficientFundsException.class)
+    public ResponseEntity<ErrorResponse> handleInsufficientFunds(InsufficientFundsException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Insufficient funds [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "INSUFFICIENT_FUNDS",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(InvalidStateTransitionException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidStateTransition(InvalidStateTransitionException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Invalid state transition [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "INVALID_STATE_TRANSITION",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ErrorResponse> handleMissingRequestHeader(MissingRequestHeaderException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Missing request header [correlationId={}]: {}", correlationId, ex.getHeaderName());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "MISSING_HEADER",
+                "Required request header '" + ex.getHeaderName() + "' is not present",
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .contentType(APPLICATION_JSON_UTF8)
                 .body(body);
     }

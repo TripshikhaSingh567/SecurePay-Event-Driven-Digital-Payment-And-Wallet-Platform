@@ -6,6 +6,7 @@ import com.securepay.identity.domain.SecurityActivity;
 import com.securepay.identity.domain.UserProfile;
 import com.securepay.identity.repo.SecurityActivityRepository;
 import com.securepay.identity.repo.UserProfileRepository;
+import com.securepay.ledger.service.LedgerService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -31,12 +32,15 @@ public class IdentityServiceImpl implements IdentityService {
 
     private final UserProfileRepository userProfileRepository;
     private final SecurityActivityRepository securityActivityRepository;
+    private final LedgerService ledgerService;
 
     public IdentityServiceImpl(
             UserProfileRepository userProfileRepository,
-            SecurityActivityRepository securityActivityRepository) {
+            SecurityActivityRepository securityActivityRepository,
+            LedgerService ledgerService) {
         this.userProfileRepository = userProfileRepository;
         this.securityActivityRepository = securityActivityRepository;
+        this.ledgerService = ledgerService;
     }
 
     @Override
@@ -65,6 +69,8 @@ public class IdentityServiceImpl implements IdentityService {
         Optional<UserProfile> existingProfile = userProfileRepository.findById(userUuid);
         if (existingProfile.isPresent()) {
             UserProfile profile = existingProfile.get();
+            // Ensure wallet account exists
+            ledgerService.getOrCreateWalletAccount(userUuid);
             return new MeResponse(
                     sub,
                     profile.getEmail(),
@@ -111,6 +117,7 @@ public class IdentityServiceImpl implements IdentityService {
                     Instant.now()
             );
             UserProfile saved = userProfileRepository.save(profile);
+            ledgerService.getOrCreateWalletAccount(userUuid);
             securityActivityRepository.save(new SecurityActivity(
                     userUuid,
                     "PROFILE_LAZY_CREATED",
@@ -118,7 +125,7 @@ public class IdentityServiceImpl implements IdentityService {
                     null,
                     Instant.now()
             ));
-            log.info("Lazily created user profile for user UUID: {}", userUuid);
+            log.info("Lazily created user profile and wallet for user UUID: {}", userUuid);
             return new MeResponse(
                     userUuid.toString(),
                     saved.getEmail(),
@@ -132,6 +139,7 @@ public class IdentityServiceImpl implements IdentityService {
             UserProfile profile = userProfileRepository.findById(userUuid)
                     .or(() -> userProfileRepository.findByEmailIgnoreCase(effectiveEmail))
                     .orElseThrow(() -> e);
+            ledgerService.getOrCreateWalletAccount(userUuid);
             return new MeResponse(
                     userUuid.toString(),
                     profile.getEmail(),
