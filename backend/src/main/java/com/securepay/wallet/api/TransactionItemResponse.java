@@ -11,6 +11,7 @@ public record TransactionItemResponse(
         String currency,
         String direction,
         String reference,
+        String counterpartyName,
         Instant createdAt
 ) {
 }

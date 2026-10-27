@@ -161,6 +161,12 @@ try {
     Seed-KeycloakUser -Username "test.merchant" -Email "test.merchant@example.com" `
         -FirstName "Test" -LastName "Merchant" -RoleName "MERCHANT"
 
+    Seed-KeycloakUser -Username "test.customer2" -Email "test.customer2@example.com" `
+        -FirstName "Second" -LastName "Customer" -RoleName "CUSTOMER"
+
+    Seed-KeycloakUser -Username "test.admin" -Email "test.admin@example.com" `
+        -FirstName "System" -LastName "Admin" -RoleName "ADMIN"
+
     Write-Host "============================================" -ForegroundColor Cyan
     Write-Host -NoNewline "Verifying dev token issuance via [securepay-dev]... "
     $devTokenResponse = Invoke-RestMethod -Uri "$keycloakUrl/realms/securepay/protocol/openid-connect/token" `

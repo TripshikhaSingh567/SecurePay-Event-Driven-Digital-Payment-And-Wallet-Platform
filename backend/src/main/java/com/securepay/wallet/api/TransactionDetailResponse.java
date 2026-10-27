@@ -11,6 +11,7 @@ public record TransactionDetailResponse(
         String currency,
         String direction,
         String reference,
+        String counterpartyName,
         String razorpayOrderId,
         String razorpayPaymentId,
         Instant createdAt,

@@ -35,6 +35,9 @@ public class OutboxEvent {
     @Column(name = "retry_count", nullable = false)
     private int retryCount = 0;
 
+    @Column(name = "last_error", columnDefinition = "TEXT")
+    private String lastError;
+
     public OutboxEvent() {
     }
 
@@ -47,6 +50,7 @@ public class OutboxEvent {
         this.occurredAt = Instant.now();
         this.published = false;
         this.retryCount = 0;
+        this.lastError = null;
     }
 
     public UUID getId() {
@@ -119,5 +123,13 @@ public class OutboxEvent {
 
     public void setRetryCount(int retryCount) {
         this.retryCount = retryCount;
+    }
+
+    public String getLastError() {
+        return lastError;
+    }
+
+    public void setLastError(String lastError) {
+        this.lastError = lastError;
     }
 }
