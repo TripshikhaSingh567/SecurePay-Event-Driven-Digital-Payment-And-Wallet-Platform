@@ -115,6 +115,11 @@ class TransferAndSagaIntegrationTest {
         beneficiaryRepository.deleteAll();
         outboxEventRepository.deleteAll();
 
+        // Reset system hold account balance for test isolation
+        LedgerAccount holdAccount = ledgerService.getSystemAccount("TRANSFER_HOLD");
+        holdAccount.setBalanceMinor(0L);
+        ledgerAccountRepository.save(holdAccount);
+
         senderId = UUID.randomUUID();
         recipientId = UUID.randomUUID();
         adminId = UUID.randomUUID();
@@ -371,7 +376,8 @@ class TransferAndSagaIntegrationTest {
         // Alert is OPEN
         FraudAlert alert = fraudAlertRepository.findByTransactionId(UUID.fromString(requestedEvent.getAggregateId())).orElseThrow();
         assertThat(alert.getStatus()).isEqualTo(FraudAlertStatus.OPEN);
-        assertThat(alert.getRiskScore()).isEqualTo(50);
+        assertThat(alert.getRiskScore()).isEqualTo(70);
+        assertThat(alert.getTriggeredRules()).contains("R1_LARGE_AMOUNT").contains("R5_NEW_RECIPIENT");
 
         // Recipient does NOT see the held transfer in their transaction list!
         mockMvc.perform(get("/api/transactions")
@@ -394,7 +400,30 @@ class TransferAndSagaIntegrationTest {
                 .andExpect(jsonPath("$.content[0].id", is(alert.getId().toString())))
                 .andExpect(jsonPath("$.content[0].status", is("OPEN")))
                 .andExpect(jsonPath("$.content[0].senderName", is("Alice Sender")))
-                .andExpect(jsonPath("$.content[0].recipientName", is("Bob Recipient")));
+                .andExpect(jsonPath("$.content[0].recipientName", is("Bob Recipient")))
+                .andExpect(jsonPath("$.content[0].riskScore", is(70)))
+                .andExpect(jsonPath("$.content[0].severity", is("HIGH")))
+                .andExpect(jsonPath("$.content[0].triggeredRules[0].code", is("R1_LARGE_AMOUNT")))
+                .andExpect(jsonPath("$.content[0].triggeredRules[0].points", is(50)))
+                .andExpect(jsonPath("$.content[0].triggeredRules[0].explanation", org.hamcrest.Matchers.notNullValue()))
+                .andExpect(jsonPath("$.content[0].triggeredRules[1].code", is("R5_NEW_RECIPIENT")))
+                .andExpect(jsonPath("$.content[0].triggeredRules[1].points", is(20)))
+                .andExpect(jsonPath("$.content[0].triggeredRules[1].explanation", org.hamcrest.Matchers.notNullValue()));
+
+        // Admin accesses alert detail -> 200 OK with explained rules
+        mockMvc.perform(get("/api/admin/fraud-alerts/" + alert.getId())
+                        .with(jwt().jwt(builder -> builder.subject(adminId.toString()).claim("aud", "securepay-api"))
+                                .authorities(new SimpleGrantedAuthority("ROLE_ADMIN"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id", is(alert.getId().toString())))
+                .andExpect(jsonPath("$.riskScore", is(70)))
+                .andExpect(jsonPath("$.severity", is("HIGH")))
+                .andExpect(jsonPath("$.triggeredRules[0].code", is("R1_LARGE_AMOUNT")))
+                .andExpect(jsonPath("$.triggeredRules[0].points", is(50)))
+                .andExpect(jsonPath("$.triggeredRules[0].explanation", org.hamcrest.Matchers.notNullValue()))
+                .andExpect(jsonPath("$.triggeredRules[1].code", is("R5_NEW_RECIPIENT")))
+                .andExpect(jsonPath("$.triggeredRules[1].points", is(20)))
+                .andExpect(jsonPath("$.triggeredRules[1].explanation", org.hamcrest.Matchers.notNullValue()));
 
         // 5. Admin approves transfer
         mockMvc.perform(post("/api/admin/fraud-alerts/" + alert.getId() + "/approve")

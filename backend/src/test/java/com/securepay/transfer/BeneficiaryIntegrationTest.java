@@ -164,12 +164,12 @@ class BeneficiaryIntegrationTest {
                                 .authorities(new SimpleGrantedAuthority("ROLE_CUSTOMER")))
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
-                .andExpect(status().isOk())
+                .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.beneficiaryUserId", is(recipientId.toString())))
                 .andExpect(jsonPath("$.fullName", is("Bob Recipient")))
                 .andExpect(jsonPath("$.nickname", is("Bobby")))
                 .andExpect(jsonPath("$.status", is("ACTIVE")))
-                .andExpect(jsonPath("$.email").value(org.hamcrest.Matchers.containsString("***")));
+                .andExpect(jsonPath("$.maskedEmail").value(org.hamcrest.Matchers.containsString("***")));
 
         assertThat(beneficiaryRepository.existsByOwnerUserIdAndBeneficiaryUserId(ownerId, recipientId)).isTrue();
     }
@@ -200,6 +200,16 @@ class BeneficiaryIntegrationTest {
     @DisplayName("Resource ownership: User cannot view or mutate another user's beneficiary (404)")
     void resourceOwnershipProtected() throws Exception {
         UUID otherOwner = UUID.randomUUID();
+        userProfileRepository.save(new UserProfile(
+                otherOwner,
+                "other." + otherOwner + "@example.com",
+                "Other Owner",
+                AccountType.CUSTOMER,
+                "ACTIVE",
+                true,
+                Instant.now(),
+                Instant.now()
+        ));
         UUID benId = UUID.randomUUID();
         beneficiaryRepository.save(new Beneficiary(
                 benId,
