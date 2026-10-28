@@ -10,12 +10,13 @@ import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorCard } from '@/components/ui/ErrorCard';
 import { formatINR } from '@/lib/money';
 import {
-  ArrowDownLeft,
-  ArrowUpRight,
+  ArrowDown,
+  ArrowUp,
   Receipt,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  User,
 } from 'lucide-react';
 
 export const ActivityPage: React.FC = () => {
@@ -60,6 +61,12 @@ export const ActivityPage: React.FC = () => {
             Pending
           </Badge>
         );
+      case 'HELD':
+        return (
+          <Badge variant="held" statusDot>
+            Held for Review
+          </Badge>
+        );
       case 'FAILED':
         return (
           <Badge variant="failed" statusDot>
@@ -89,7 +96,7 @@ export const ActivityPage: React.FC = () => {
             Activity &amp; Statements
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Complete immutable ledger history for all wallet credits and debits.
+            Complete immutable ledger history for all wallet credits, debits, top-ups, and P2P transfers.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -149,7 +156,7 @@ export const ActivityPage: React.FC = () => {
                 <thead>
                   <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="py-3 px-4">Type / Direction</th>
-                    <th className="py-3 px-4">Reference</th>
+                    <th className="py-3 px-4">Counterparty / Note</th>
                     <th className="py-3 px-4">Amount</th>
                     <th className="py-3 px-4">Status</th>
                     <th className="py-3 px-4">Date &amp; Time</th>
@@ -173,11 +180,12 @@ export const ActivityPage: React.FC = () => {
                                   ? 'bg-emerald-50 text-emerald-600'
                                   : 'bg-rose-50 text-rose-600'
                               }`}
+                              title={isCredit ? 'Money Received / Top-up' : 'Money Sent'}
                             >
                               {isCredit ? (
-                                <ArrowDownLeft className="h-4 w-4" />
+                                <ArrowUp className="h-4 w-4 stroke-[2.5]" />
                               ) : (
-                                <ArrowUpRight className="h-4 w-4" />
+                                <ArrowDown className="h-4 w-4 stroke-[2.5]" />
                               )}
                             </div>
                             <div>
@@ -188,8 +196,23 @@ export const ActivityPage: React.FC = () => {
                             </div>
                           </div>
                         </td>
-                        <td className="py-3.5 px-4 text-muted-foreground">
-                          {tx.reference || '—'}
+                        <td className="py-3.5 px-4">
+                          {tx.counterpartyName ? (
+                            <div>
+                              <span className="font-medium text-foreground block">
+                                {tx.counterpartyName}
+                              </span>
+                              {tx.reference && (
+                                <span className="text-xs text-muted-foreground truncate max-w-xs block">
+                                  {tx.reference}
+                                </span>
+                              )}
+                            </div>
+                          ) : (
+                            <span className="text-muted-foreground">
+                              {tx.reference || '—'}
+                            </span>
+                          )}
                         </td>
                         <td className="py-3.5 px-4 font-bold tabular-nums">
                           <span className={isCredit ? 'text-emerald-600' : 'text-foreground'}>
@@ -226,7 +249,10 @@ export const ActivityPage: React.FC = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setPage((p) => Math.max(0, p - 1))}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPage((p) => Math.max(0, p - 1));
+                  }}
                   disabled={page === 0}
                   className="h-7 text-xs"
                 >
@@ -236,7 +262,10 @@ export const ActivityPage: React.FC = () => {
                 <Button
                   size="sm"
                   variant="outline"
-                  onClick={() => setPage((p) => Math.min(totalPages - 1, p + 1))}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setPage((p) => Math.min(totalPages - 1, p + 1));
+                  }}
                   disabled={page >= totalPages - 1}
                   className="h-7 text-xs"
                 >
@@ -254,7 +283,7 @@ export const ActivityPage: React.FC = () => {
         open={Boolean(selectedTxId)}
         onOpenChange={(open) => !open && setSelectedTxId(null)}
         title="Transaction Details"
-        description="Persisted record and cryptographic reconciliation parameters."
+        description="Persisted double-entry ledger record and transaction state."
       >
         {isDetailLoading || !detailData ? (
           <div className="py-8 text-center text-sm text-muted-foreground">
@@ -263,7 +292,7 @@ export const ActivityPage: React.FC = () => {
           </div>
         ) : (
           <div className="space-y-4 text-xs">
-            <div className="p-3 rounded-xl bg-surface border border-border text-center space-y-1">
+            <div className="p-3.5 rounded-xl bg-surface border border-border text-center space-y-1">
               <span className="text-muted-foreground font-medium block">Total Amount</span>
               <span
                 className={`text-2xl font-extrabold tabular-nums block ${
@@ -272,8 +301,8 @@ export const ActivityPage: React.FC = () => {
               >
                 {detailData.direction === 'CREDIT' ? '+' : '-'} {formatINR(detailData.amountMinor)}
               </span>
-              <span className="text-[11px] text-muted-foreground">
-                {detailData.amountMinor.toLocaleString()} minor units (paise)
+              <span className="text-[11px] text-muted-foreground font-mono">
+                {detailData.amountMinor.toLocaleString()} paise (minor units)
               </span>
             </div>
 
@@ -283,9 +312,26 @@ export const ActivityPage: React.FC = () => {
                 <span>{renderStatusBadge(detailData.status)}</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Type</span>
+                <span className="text-muted-foreground font-medium">Transaction Type</span>
                 <span className="font-semibold text-foreground">{detailData.type}</span>
               </div>
+              {detailData.counterpartyName && (
+                <div className="flex justify-between py-1.5">
+                  <span className="text-muted-foreground font-medium">Counterparty</span>
+                  <span className="font-semibold text-foreground flex items-center gap-1.5">
+                    <User className="h-3.5 w-3.5 text-primary" />
+                    {detailData.counterpartyName}
+                  </span>
+                </div>
+              )}
+              {detailData.reference && (
+                <div className="flex justify-between py-1.5">
+                  <span className="text-muted-foreground font-medium">Payment Note / Reference</span>
+                  <span className="text-foreground max-w-xs text-right break-words font-medium">
+                    {detailData.reference}
+                  </span>
+                </div>
+              )}
               <div className="flex justify-between py-1.5">
                 <span className="text-muted-foreground font-medium">Transaction ID</span>
                 <span className="font-mono text-[11px] text-foreground select-all">
@@ -317,15 +363,17 @@ export const ActivityPage: React.FC = () => {
                   })}
                 </span>
               </div>
-              <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Updated At</span>
-                <span className="text-foreground">
-                  {new Date(detailData.updatedAt).toLocaleString('en-IN', {
-                    dateStyle: 'medium',
-                    timeStyle: 'medium',
-                  })}
-                </span>
-              </div>
+              {detailData.updatedAt && (
+                <div className="flex justify-between py-1.5">
+                  <span className="text-muted-foreground font-medium">Updated At</span>
+                  <span className="text-foreground">
+                    {new Date(detailData.updatedAt).toLocaleString('en-IN', {
+                      dateStyle: 'medium',
+                      timeStyle: 'medium',
+                    })}
+                  </span>
+                </div>
+              )}
             </div>
 
             <div className="pt-2 flex justify-end">
@@ -339,3 +387,5 @@ export const ActivityPage: React.FC = () => {
     </div>
   );
 };
+
+export default ActivityPage;

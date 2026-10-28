@@ -274,11 +274,12 @@ export interface TopupVerifyResponse {
 export interface TransactionItemResponse {
   id: string;
   type: string;
-  status: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REVERSED';
+  status: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REVERSED' | 'HELD';
   amountMinor: number;
   currency: string;
   direction: 'CREDIT' | 'DEBIT';
   reference: string;
+  counterpartyName?: string;
   createdAt: string;
 }
 
@@ -293,11 +294,12 @@ export interface TransactionPageResponse {
 export interface TransactionDetailResponse {
   id: string;
   type: string;
-  status: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REVERSED';
+  status: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REVERSED' | 'HELD';
   amountMinor: number;
   currency: string;
   direction: 'CREDIT' | 'DEBIT';
   reference: string;
+  counterpartyName?: string;
   razorpayOrderId?: string;
   razorpayPaymentId?: string;
   createdAt: string;
@@ -329,4 +331,149 @@ export const transactionApi = {
     }),
   getTransaction: (id: string, token?: string) =>
     apiClient<TransactionDetailResponse>(`/api/transactions/${id}`, { token }),
+};
+
+export interface BeneficiaryResponse {
+  id: string;
+  beneficiaryUserId: string;
+  fullName: string;
+  maskedEmail: string;
+  nickname?: string;
+  status: 'ACTIVE' | 'BLOCKED';
+  createdAt: string;
+}
+
+export interface BeneficiaryPageResponse {
+  content: BeneficiaryResponse[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface CreateBeneficiaryRequestPayload {
+  email: string;
+  nickname?: string;
+}
+
+export interface CreateTransferRequestPayload {
+  beneficiaryId: string;
+  amountMinor: number;
+  note?: string;
+}
+
+export interface TransferInitResponse {
+  transactionId: string;
+  status: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REVERSED' | 'HELD';
+  sagaState: 'INITIATED' | 'RISK_PENDING' | 'APPROVED' | 'HELD_FOR_REVIEW' | 'COMPLETED' | 'REVERSED' | 'FAILED';
+  amountMinor: number;
+  currency: string;
+}
+
+export interface TriggeredRuleItem {
+  code: string;
+  points: number;
+  explanation: string;
+}
+
+export interface AdminFraudAlertResponse {
+  id: string;
+  transactionId: string;
+  amountMinor: number;
+  currency: string;
+  senderUserId: string;
+  senderName: string;
+  senderEmailMasked: string;
+  recipientUserId: string;
+  recipientName: string;
+  recipientEmailMasked: string;
+  riskScore: number;
+  severity: 'LOW' | 'MEDIUM' | 'HIGH';
+  triggeredRules: TriggeredRuleItem[];
+  status: 'OPEN' | 'APPROVED' | 'REJECTED';
+  decidedBy?: string;
+  decidedAt?: string;
+  decisionNote?: string;
+  createdAt: string;
+}
+
+export interface AdminFraudAlertPageResponse {
+  content: AdminFraudAlertResponse[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface AdminFraudDecisionPayload {
+  note: string;
+}
+
+export const beneficiaryApi = {
+  getBeneficiaries: (status?: 'ACTIVE' | 'BLOCKED', page = 0, size = 10, sort = 'createdAt,desc', token?: string) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(size),
+      sort,
+    });
+    if (status) {
+      params.set('status', status);
+    }
+    return apiClient<BeneficiaryPageResponse>(`/api/beneficiaries?${params.toString()}`, { token });
+  },
+  getBeneficiary: (id: string, token?: string) =>
+    apiClient<BeneficiaryResponse>(`/api/beneficiaries/${id}`, { token }),
+  addBeneficiary: (data: CreateBeneficiaryRequestPayload, token?: string) =>
+    apiClient<BeneficiaryResponse>('/api/beneficiaries', {
+      method: 'POST',
+      token,
+      body: JSON.stringify(data),
+    }),
+  blockBeneficiary: (id: string, token?: string) =>
+    apiClient<BeneficiaryResponse>(`/api/beneficiaries/${id}/block`, {
+      method: 'POST',
+      token,
+    }),
+  unblockBeneficiary: (id: string, token?: string) =>
+    apiClient<BeneficiaryResponse>(`/api/beneficiaries/${id}/unblock`, {
+      method: 'POST',
+      token,
+    }),
+};
+
+export const transferApi = {
+  initiateTransfer: (data: CreateTransferRequestPayload, idempotencyKey: string, token?: string) =>
+    apiClient<TransferInitResponse>('/api/transfers', {
+      method: 'POST',
+      idempotencyKey,
+      token,
+      body: JSON.stringify(data),
+    }),
+};
+
+export const adminFraudAlertApi = {
+  getFraudAlerts: (status?: 'OPEN' | 'APPROVED' | 'REJECTED', page = 0, size = 10, token?: string) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(size),
+    });
+    if (status) {
+      params.set('status', status);
+    }
+    return apiClient<AdminFraudAlertPageResponse>(`/api/admin/fraud-alerts?${params.toString()}`, { token });
+  },
+  getFraudAlert: (id: string, token?: string) =>
+    apiClient<AdminFraudAlertResponse>(`/api/admin/fraud-alerts/${id}`, { token }),
+  approveAlert: (id: string, data: AdminFraudDecisionPayload, token?: string) =>
+    apiClient<AdminFraudAlertResponse>(`/api/admin/fraud-alerts/${id}/approve`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify(data),
+    }),
+  rejectAlert: (id: string, data: AdminFraudDecisionPayload, token?: string) =>
+    apiClient<AdminFraudAlertResponse>(`/api/admin/fraud-alerts/${id}/reject`, {
+      method: 'POST',
+      token,
+      body: JSON.stringify(data),
+    }),
 };
