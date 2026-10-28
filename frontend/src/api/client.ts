@@ -477,3 +477,228 @@ export const adminFraudAlertApi = {
       body: JSON.stringify(data),
     }),
 };
+
+
+// ==========================================
+// Merchant and Payment Request Interfaces & APIs
+// ==========================================
+
+export interface PaymentRequestResponse {
+  id: string;
+  code: string;
+  amountMinor: number;
+  currency: string;
+  reference: string;
+  description?: string;
+  status: 'OPEN' | 'PROCESSING' | 'PAID' | 'EXPIRED' | 'CANCELLED';
+  expiresAt: string;
+  createdAt: string;
+}
+
+export interface PaymentRequestPageResponse {
+  items: PaymentRequestResponse[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface CreatePaymentRequestPayload {
+  amountMinor: number;
+  reference: string;
+  description?: string;
+  expiresInMinutes?: number;
+}
+
+export interface MerchantPaymentItemResponse {
+  id: string;
+  customerName: string;
+  maskedCustomerEmail: string;
+  amountMinor: number;
+  refundedMinor: number;
+  refundableMinor: number;
+  status: 'PENDING' | 'SUCCESSFUL' | 'FAILED' | 'REVERSED' | 'HELD';
+  reference: string;
+  createdAt: string;
+}
+
+export interface MerchantPaymentPageResponse {
+  items: MerchantPaymentItemResponse[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface MerchantRefundItemResponse {
+  id: string;
+  amountMinor: number;
+  reason: string;
+  notes?: string;
+  status: 'COMPLETED' | 'FAILED';
+  createdAt: string;
+}
+
+export interface MerchantPaymentDetailResponse {
+  id: string;
+  customerName: string;
+  maskedCustomerEmail: string;
+  amountMinor: number;
+  refundedMinor: number;
+  refundableMinor: number;
+  status: string;
+  reference: string;
+  paymentRequestReference: string;
+  refunds: MerchantRefundItemResponse[];
+  createdAt: string;
+}
+
+export interface MerchantRefundDetailResponse {
+  id: string;
+  originalTransactionId: string;
+  refundTransactionId: string;
+  customerName: string;
+  maskedCustomerEmail: string;
+  amountMinor: number;
+  reason: string;
+  notes?: string;
+  status: 'COMPLETED' | 'FAILED';
+  createdAt: string;
+}
+
+export interface MerchantRefundPageResponse {
+  items: MerchantRefundDetailResponse[];
+  pageNumber: number;
+  pageSize: number;
+  totalElements: number;
+  totalPages: number;
+}
+
+export interface CreateRefundPayload {
+  amountMinor: number;
+  reason: string;
+  notes?: string;
+}
+
+export interface MonthlyRevenueResponse {
+  month: string;
+  grossMinor: number;
+  refundedMinor: number;
+  netMinor: number;
+}
+
+export interface MerchantSummaryResponse {
+  grossSuccessfulMinor: number;
+  successfulCount: number;
+  pendingCount: number;
+  refundedMinor: number;
+  netMinor: number;
+  walletBalanceMinor: number;
+  monthlySeries: MonthlyRevenueResponse[];
+}
+
+export interface CustomerPaymentRequestResponse {
+  code: string;
+  merchantName: string;
+  amountMinor: number;
+  currency: string;
+  reference: string;
+  description?: string;
+  status: 'OPEN' | 'PROCESSING' | 'PAID' | 'EXPIRED' | 'CANCELLED';
+  expiresAt: string;
+}
+
+export interface PayPaymentRequestResponse {
+  transactionId: string;
+  status: string;
+}
+
+export const merchantApi = {
+  getSummary: (token?: string) =>
+    apiClient<MerchantSummaryResponse>('/api/merchant/summary', { token }),
+
+  getPaymentRequests: (status?: string, page = 0, size = 10, sort = 'createdAt,desc', token?: string) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(size),
+      sort,
+    });
+    if (status && status !== 'ALL') {
+      params.set('status', status);
+    }
+    return apiClient<PaymentRequestPageResponse>(`/api/merchant/payment-requests?${params.toString()}`, { token });
+  },
+
+  getPaymentRequest: (id: string, token?: string) =>
+    apiClient<PaymentRequestResponse>(`/api/merchant/payment-requests/${id}`, { token }),
+
+  createPaymentRequest: (data: CreatePaymentRequestPayload, idempotencyKey: string, token?: string) =>
+    apiClient<PaymentRequestResponse>('/api/merchant/payment-requests', {
+      method: 'POST',
+      idempotencyKey,
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  cancelPaymentRequest: (id: string, token?: string) =>
+    apiClient<PaymentRequestResponse>(`/api/merchant/payment-requests/${id}/cancel`, {
+      method: 'POST',
+      token,
+    }),
+
+  getPayments: (
+    params?: {
+      status?: string;
+      from?: string;
+      to?: string;
+      q?: string;
+      page?: number;
+      size?: number;
+      sort?: string;
+    },
+    token?: string
+  ) => {
+    const searchParams = new URLSearchParams({
+      page: String(params?.page ?? 0),
+      size: String(params?.size ?? 10),
+      sort: params?.sort ?? 'createdAt,desc',
+    });
+    if (params?.status && params.status !== 'ALL') searchParams.set('status', params.status);
+    if (params?.from) searchParams.set('from', params.from);
+    if (params?.to) searchParams.set('to', params.to);
+    if (params?.q && params.q.trim()) searchParams.set('q', params.q.trim());
+    return apiClient<MerchantPaymentPageResponse>(`/api/merchant/payments?${searchParams.toString()}`, { token });
+  },
+
+  getPayment: (id: string, token?: string) =>
+    apiClient<MerchantPaymentDetailResponse>(`/api/merchant/payments/${id}`, { token }),
+
+  createRefund: (transactionId: string, data: CreateRefundPayload, idempotencyKey: string, token?: string) =>
+    apiClient<MerchantRefundDetailResponse>(`/api/merchant/payments/${transactionId}/refunds`, {
+      method: 'POST',
+      idempotencyKey,
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  getRefunds: (page = 0, size = 10, sort = 'createdAt,desc', token?: string) => {
+    const params = new URLSearchParams({
+      page: String(page),
+      size: String(size),
+      sort,
+    });
+    return apiClient<MerchantRefundPageResponse>(`/api/merchant/refunds?${params.toString()}`, { token });
+  },
+};
+
+export const customerPaymentRequestApi = {
+  lookup: (code: string, token?: string) =>
+    apiClient<CustomerPaymentRequestResponse>(`/api/payment-requests/${encodeURIComponent(code)}`, { token }),
+
+  pay: (code: string, idempotencyKey: string, token?: string) =>
+    apiClient<PayPaymentRequestResponse>(`/api/payment-requests/${encodeURIComponent(code)}/pay`, {
+      method: 'POST',
+      idempotencyKey,
+      token,
+    }),
+};
