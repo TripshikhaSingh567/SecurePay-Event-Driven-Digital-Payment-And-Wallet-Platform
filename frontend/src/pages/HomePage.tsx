@@ -12,7 +12,7 @@ import {
   Lock,
   Building2,
   FileText,
-  Key,
+
   Database,
   GitBranch,
   Activity,
@@ -346,11 +346,11 @@ export const HomePage: React.FC = () => {
             <Card>
               <CardContent className="pt-6 space-y-3">
                 <div className="h-10 w-10 rounded-xl bg-primary-subtle text-primary flex items-center justify-center">
-                  <Key className="h-5 w-5" />
+                  <TrendingUp className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground">Hashed API Keys</h3>
+                <h3 className="text-lg font-semibold text-foreground">Revenue &amp; Settlement</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Generate scoped developer keys. Secrets are displayed exactly once at creation and stored only as secure cryptographic hashes.
+                  Real-time ledger analytics. Gross, refunded, and net amounts computed strictly in integer paise with zero floating-point imprecision.
                 </p>
               </CardContent>
             </Card>
