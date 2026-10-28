@@ -48,6 +48,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -332,7 +333,7 @@ public class PlatformIntegrationTest {
     void testAuditLogTriggerRejectsUpdateAndDelete() {
         jdbcTemplate.update(
                 "INSERT INTO audit_log (user_id, action, resource_type, resource_id, outcome, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                customerId.toString(), "TEST_ACTION", "TEST_RESOURCE", "res-1", "SUCCESS", "Initial audit details", Instant.now()
+                customerId.toString(), "TEST_ACTION", "TEST_RESOURCE", "res-1", "SUCCESS", "Initial audit details", Timestamp.from(Instant.now())
         );
 
         Long logId = jdbcTemplate.queryForObject(
@@ -380,7 +381,7 @@ public class PlatformIntegrationTest {
     void testAdminAuditLogsFilteringAndMasking() throws Exception {
         jdbcTemplate.update(
                 "INSERT INTO audit_log (user_id, action, resource_type, resource_id, outcome, correlation_id, details, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                customerId.toString(), "PAYMENT_ATTEMPT", "PAYMENT", "pay-100", "SUCCESS", "corr-xyz", "User entered password: SecretPassword456 and token: Bearer mySecretTokenVal", Instant.now()
+                customerId.toString(), "PAYMENT_ATTEMPT", "PAYMENT", "pay-100", "SUCCESS", "corr-xyz", "User entered password: SecretPassword456 and token: Bearer mySecretTokenVal", Timestamp.from(Instant.now())
         );
 
         mockMvc.perform(get("/api/admin/audit-logs")
@@ -401,14 +402,19 @@ public class PlatformIntegrationTest {
                         .param("type", "CUSTOMER")
                         .with(asAdmin(adminId)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.content[0].email").value(Matchers.containsString("***@")))
-                .andExpect(jsonPath("$.content[0].accountType").value("CUSTOMER"));
+                .andExpect(jsonPath("$.content[0].email").value(Matchers.containsString("***")))
+                .andExpect(jsonPath("$.content[0].email").value(Matchers.not(Matchers.containsString("admin_" + adminId))))
+                .andExpect(jsonPath("$.content[0].accountType").value("CUSTOMER"))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("admin_" + adminId + "@securepay.internal"))))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("alice_" + customerId + "@example.com"))));
 
         mockMvc.perform(get("/api/admin/users/" + customerId)
                         .with(asAdmin(adminId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.profile.fullName").value("Alice Customer"))
-                .andExpect(jsonPath("$.profile.email").value(Matchers.containsString("***@")));
+                .andExpect(jsonPath("$.profile.email").value(Matchers.containsString("***")))
+                .andExpect(jsonPath("$.profile.email").value(Matchers.not(Matchers.containsString("alice_" + customerId))))
+                .andExpect(content().string(Matchers.not(Matchers.containsString("alice_" + customerId + "@example.com"))));
     }
 
     @Test
