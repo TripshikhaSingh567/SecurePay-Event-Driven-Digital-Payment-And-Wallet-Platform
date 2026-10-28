@@ -8,6 +8,10 @@ import com.securepay.identity.api.WeakPasswordException;
 import com.securepay.ledger.service.InsufficientFundsException;
 import com.securepay.ledger.service.UnbalancedJournalException;
 import com.securepay.fraud.domain.FraudAlertNotFoundException;
+import com.securepay.merchant.service.exception.PaymentRequestExpiredException;
+import com.securepay.merchant.service.exception.PaymentRequestNotFoundException;
+import com.securepay.merchant.service.exception.PaymentRequestNotPayableException;
+import com.securepay.merchant.service.exception.RefundExceedsRefundableException;
 import com.securepay.transfer.service.exception.InvalidAmountException;
 import com.securepay.transfer.service.exception.AlertAlreadyDecidedException;
 import com.securepay.transfer.service.exception.BeneficiaryBlockedException;
@@ -309,6 +313,66 @@ public class GlobalExceptionHandler {
                 correlationId
         );
         return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(PaymentRequestNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentRequestNotFound(PaymentRequestNotFoundException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Payment request not found [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                "PAYMENT_REQUEST_NOT_FOUND",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(PaymentRequestExpiredException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentRequestExpired(PaymentRequestExpiredException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Payment request expired [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.GONE.value(),
+                "PAYMENT_REQUEST_EXPIRED",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.GONE)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(PaymentRequestNotPayableException.class)
+    public ResponseEntity<ErrorResponse> handlePaymentRequestNotPayable(PaymentRequestNotPayableException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Payment request not payable [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                "PAYMENT_REQUEST_NOT_PAYABLE",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(RefundExceedsRefundableException.class)
+    public ResponseEntity<ErrorResponse> handleRefundExceedsRefundable(RefundExceedsRefundableException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Refund exceeds refundable [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.UNPROCESSABLE_ENTITY.value(),
+                "REFUND_EXCEEDS_REFUNDABLE",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.UNPROCESSABLE_ENTITY)
                 .contentType(APPLICATION_JSON_UTF8)
                 .body(body);
     }

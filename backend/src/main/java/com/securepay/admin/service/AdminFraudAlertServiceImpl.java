@@ -17,6 +17,7 @@ import com.securepay.ledger.domain.LedgerAccount;
 import com.securepay.ledger.service.JournalEntryRequest;
 import com.securepay.ledger.service.JournalRequest;
 import com.securepay.ledger.service.LedgerService;
+import com.securepay.merchant.service.MerchantPaymentSagaHook;
 import com.securepay.outbox.service.OutboxService;
 import com.securepay.transfer.saga.SagaInstance;
 import com.securepay.transfer.saga.SagaInstanceRepository;
@@ -51,6 +52,7 @@ public class AdminFraudAlertServiceImpl implements AdminFraudAlertService {
     private final LedgerService ledgerService;
     private final OutboxService outboxService;
     private final AuditService auditService;
+    private final MerchantPaymentSagaHook merchantPaymentSagaHook;
     private final JsonMapper objectMapper;
 
     public AdminFraudAlertServiceImpl(
@@ -60,7 +62,8 @@ public class AdminFraudAlertServiceImpl implements AdminFraudAlertService {
             IdentityService identityService,
             LedgerService ledgerService,
             OutboxService outboxService,
-            AuditService auditService
+            AuditService auditService,
+            MerchantPaymentSagaHook merchantPaymentSagaHook
     ) {
         this.fraudAlertRepository = fraudAlertRepository;
         this.transactionRepository = transactionRepository;
@@ -69,6 +72,7 @@ public class AdminFraudAlertServiceImpl implements AdminFraudAlertService {
         this.ledgerService = ledgerService;
         this.outboxService = outboxService;
         this.auditService = auditService;
+        this.merchantPaymentSagaHook = merchantPaymentSagaHook;
         this.objectMapper = JsonMapper.builder().build();
     }
 
@@ -140,6 +144,7 @@ public class AdminFraudAlertServiceImpl implements AdminFraudAlertService {
         transactionRepository.save(tx);
 
         saga.setState(SagaState.COMPLETED);
+        merchantPaymentSagaHook.onTransactionCompleted(tx.getId());
         saga.setUpdatedAt(Instant.now());
         sagaInstanceRepository.save(saga);
 
@@ -211,6 +216,7 @@ public class AdminFraudAlertServiceImpl implements AdminFraudAlertService {
         transactionRepository.save(tx);
 
         saga.setState(SagaState.REVERSED);
+        merchantPaymentSagaHook.onTransactionReversed(tx.getId());
         saga.setUpdatedAt(Instant.now());
         sagaInstanceRepository.save(saga);
 
