@@ -20,9 +20,14 @@ import { WalletPage } from '@/pages/customer/WalletPage';
 import { ActivityPage } from '@/pages/customer/ActivityPage';
 import { BeneficiariesPage } from '@/pages/customer/BeneficiariesPage';
 import { SendMoneyPage } from '@/pages/customer/SendMoneyPage';
+import { PayMerchantPage } from '@/pages/customer/PayMerchantPage';
 
 // Merchant Pages
 import { MerchantDashboard } from '@/pages/merchant/MerchantDashboard';
+import { PaymentRequestsPage } from '@/pages/merchant/PaymentRequestsPage';
+import { MerchantPaymentsPage } from '@/pages/merchant/MerchantPaymentsPage';
+import { MerchantRefundsPage } from '@/pages/merchant/MerchantRefundsPage';
+import { MerchantRevenuePage } from '@/pages/merchant/MerchantRevenuePage';
 
 // Admin Pages
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
@@ -38,9 +43,9 @@ import {
   History,
   Settings,
   CreditCard,
-  Link2,
-  Key,
-  Receipt,
+  QrCode,
+  RotateCcw,
+  TrendingUp,
   Activity,
   ShieldAlert,
   FileText,
@@ -61,6 +66,7 @@ const customerNavItems: NavItem[] = [
   { label: 'Dashboard', path: '/app', icon: LayoutDashboard },
   { label: 'Wallet & Top-up', path: '/app/wallet', icon: Wallet },
   { label: 'P2P Transfers', path: '/app/transfer', icon: ArrowLeftRight },
+  { label: 'Pay Merchant', path: '/app/pay', icon: QrCode },
   { label: 'Beneficiaries', path: '/app/beneficiaries', icon: Users },
   { label: 'Activity & Statements', path: '/app/activity', icon: History },
   { label: 'Account Settings', path: '/app/settings', icon: Settings },
@@ -68,10 +74,10 @@ const customerNavItems: NavItem[] = [
 
 const merchantNavItems: NavItem[] = [
   { label: 'Overview', path: '/merchant', icon: LayoutDashboard },
-  { label: 'Customer Payments', path: '/merchant/payments', icon: CreditCard },
-  { label: 'Payment Links', path: '/merchant/links', icon: Link2 },
-  { label: 'API Keys', path: '/merchant/apikeys', icon: Key },
-  { label: 'Settlements', path: '/merchant/settlements', icon: Receipt },
+  { label: 'Payment Requests', path: '/merchant/requests', icon: QrCode },
+  { label: 'Payments', path: '/merchant/payments', icon: CreditCard },
+  { label: 'Refunds', path: '/merchant/refunds', icon: RotateCcw },
+  { label: 'Revenue', path: '/merchant/revenue', icon: TrendingUp },
   { label: 'Merchant Settings', path: '/merchant/settings', icon: Settings },
 ];
 
@@ -115,6 +121,7 @@ export const App: React.FC = () => {
                 <Route path="wallet" element={<WalletPage />} />
                 <Route path="transfer" element={<SendMoneyPage />} />
                 <Route path="transfers" element={<Navigate to="/app/transfer" replace />} />
+                <Route path="pay" element={<PayMerchantPage />} />
                 <Route path="beneficiaries" element={<BeneficiariesPage />} />
                 <Route path="activity" element={<ActivityPage />} />
                 <Route
@@ -146,56 +153,29 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<MerchantDashboard />} />
-                <Route
-                  path="payments"
-                  element={
-                    <ComingSoonPage
-                      featureName="Customer Payments"
-                      phase="Phase 4"
-                      description="Live feed of received customer wallet payments with status transition tracking."
-                      returnPath="/merchant"
-                    />
-                  }
-                />
-                <Route
-                  path="links"
-                  element={
-                    <ComingSoonPage
-                      featureName="Payment Links"
-                      phase="Phase 4"
-                      description="Generate single-use payment request links with customizable expiration and reference IDs."
-                      returnPath="/merchant"
-                    />
-                  }
-                />
+                <Route path="requests" element={<PaymentRequestsPage />} />
+                <Route path="payments" element={<MerchantPaymentsPage />} />
+                <Route path="refunds" element={<MerchantRefundsPage />} />
+                <Route path="revenue" element={<MerchantRevenuePage />} />
+                <Route path="links" element={<Navigate to="/merchant/requests" replace />} />
                 <Route
                   path="apikeys"
                   element={
                     <ComingSoonPage
-                      featureName="API Keys"
-                      phase="Phase 4"
-                      description="Generate developer API keys with hashed secret storage and permission scopes."
+                      featureName="Developer API Keys"
+                      phase="Planned"
+                      description="API keys with hashed secret storage and permission scopes."
                       returnPath="/merchant"
                     />
                   }
                 />
-                <Route
-                  path="settlements"
-                  element={
-                    <ComingSoonPage
-                      featureName="Settlement Engine"
-                      phase="Phase 6"
-                      description="Automated gross-to-net settlement calculations, refund deductions, and batch transfers."
-                      returnPath="/merchant"
-                    />
-                  }
-                />
+                <Route path="settlements" element={<Navigate to="/merchant/revenue" replace />} />
                 <Route
                   path="settings"
                   element={
                     <ComingSoonPage
                       featureName="Merchant Settings"
-                      phase="Phase 2"
+                      phase="Planned"
                       description="Webhook endpoint registration, HMAC signature secrets, and business details."
                       returnPath="/merchant"
                     />

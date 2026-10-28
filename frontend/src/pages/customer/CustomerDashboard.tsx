@@ -316,7 +316,17 @@ export const CustomerDashboard: React.FC = () => {
                               )}
                             </div>
                             <div>
-                              <span className="font-semibold text-xs block">{tx.type}</span>
+                              <span className="font-semibold text-xs block">
+                                {tx.type === 'MERCHANT_PAYMENT'
+                                  ? 'Merchant Payment'
+                                  : tx.type === 'REFUND'
+                                  ? 'Refund'
+                                  : tx.type === 'TOP_UP'
+                                  ? 'Wallet Top-up'
+                                  : tx.type === 'TRANSFER'
+                                  ? 'P2P Transfer'
+                                  : tx.type}
+                              </span>
                               {tx.counterpartyName && (
                                 <span className="text-[11px] text-muted-foreground block truncate max-w-[140px]">
                                   {tx.counterpartyName}

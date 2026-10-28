@@ -189,7 +189,17 @@ export const ActivityPage: React.FC = () => {
                               )}
                             </div>
                             <div>
-                              <span className="block font-semibold">{tx.type}</span>
+                              <span className="block font-semibold">
+                                {tx.type === 'MERCHANT_PAYMENT'
+                                  ? 'Merchant Payment'
+                                  : tx.type === 'REFUND'
+                                  ? 'Refund'
+                                  : tx.type === 'TOP_UP'
+                                  ? 'Wallet Top-up'
+                                  : tx.type === 'TRANSFER'
+                                  ? 'P2P Transfer'
+                                  : tx.type}
+                              </span>
                               <span className="text-xs text-muted-foreground font-mono">
                                 {isCredit ? 'Credit (+)' : 'Debit (-)'}
                               </span>
