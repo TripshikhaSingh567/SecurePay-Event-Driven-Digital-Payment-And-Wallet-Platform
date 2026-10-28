@@ -33,4 +33,20 @@ public interface KeycloakAdminClient {
      * @param userId Keycloak user ID
      */
     void deleteUser(String userId);
+
+    /**
+     * Updates user's first and last name in Keycloak.
+     *
+     * @param userId   Keycloak user ID
+     * @param fullName full name to split and update
+     */
+    void updateUserFullName(String userId, String fullName);
+
+    /**
+     * Checks whether the user has MFA (OTP credential) enabled in Keycloak.
+     *
+     * @param userId Keycloak user ID
+     * @return Boolean.TRUE if OTP credential exists, Boolean.FALSE if not, or null if check unavailable
+     */
+    Boolean isMfaEnabled(String userId);
 }

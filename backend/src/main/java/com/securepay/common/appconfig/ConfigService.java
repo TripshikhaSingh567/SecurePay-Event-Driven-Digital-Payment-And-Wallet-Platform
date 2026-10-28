@@ -1,5 +1,7 @@
 package com.securepay.common.appconfig;
 
+import java.util.List;
+
 public interface ConfigService {
 
     long getTransferMinAmountMinor();
@@ -19,6 +21,14 @@ public interface ConfigService {
     int getFraudFailedTopupsThreshold();
 
     int getFraudHoldScoreThreshold();
+
+    boolean isMaintenanceMode();
+
+    List<ApplicationConfiguration> getAllConfigurations();
+
+    ApplicationConfiguration getConfiguration(String key);
+
+    ApplicationConfiguration updateConfiguration(String key, String value, String updatedBy, String clientIp, String userAgent);
 
     default long getLong(String key, long defaultValue) {
         if ("transfer.min_amount_minor".equals(key)) return getTransferMinAmountMinor();

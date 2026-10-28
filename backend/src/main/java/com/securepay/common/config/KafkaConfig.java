@@ -1,5 +1,7 @@
 package com.securepay.common.config;
 
+import com.securepay.common.deadletter.service.DatabaseMirroringDeadLetterRecoverer;
+import com.securepay.common.deadletter.service.FailedEventService;
 import com.securepay.common.event.KafkaTopicConstants;
 import org.apache.kafka.clients.admin.NewTopic;
 import org.springframework.context.annotation.Bean;
@@ -7,7 +9,6 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.KafkaOperations;
 import org.springframework.kafka.listener.CommonErrorHandler;
-import org.springframework.kafka.listener.DeadLetterPublishingRecoverer;
 import org.springframework.kafka.listener.DefaultErrorHandler;
 import org.springframework.util.backoff.FixedBackOff;
 
@@ -45,8 +46,12 @@ public class KafkaConfig {
     }
 
     @Bean
-    public CommonErrorHandler commonErrorHandler(KafkaOperations<Object, Object> kafkaOperations) {
-        DeadLetterPublishingRecoverer recoverer = new DeadLetterPublishingRecoverer(kafkaOperations);
+    public CommonErrorHandler commonErrorHandler(
+            KafkaOperations<Object, Object> kafkaOperations,
+            FailedEventService failedEventService
+    ) {
+        DatabaseMirroringDeadLetterRecoverer recoverer =
+                new DatabaseMirroringDeadLetterRecoverer(kafkaOperations, failedEventService);
         // Bounded retry with 3 attempts and 1 second fixed backoff, then dead-letter recovery
         FixedBackOff backOff = new FixedBackOff(1000L, 3L);
         return new DefaultErrorHandler(recoverer, backOff);

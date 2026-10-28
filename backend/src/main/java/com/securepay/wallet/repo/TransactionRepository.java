@@ -72,7 +72,6 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
            "AND t.status = com.securepay.wallet.domain.TransactionStatus.SUCCESSFUL")
     long countSuccessfulTransfersBetween(@Param("senderUserId") UUID senderUserId, @Param("recipientUserId") UUID recipientUserId);
 
-
     @Query("SELECT t FROM Transaction t WHERE t.id = :id AND t.counterpartyUserId = :merchantUserId " +
            "AND t.type = com.securepay.wallet.domain.TransactionType.MERCHANT_PAYMENT " +
            "AND t.status = com.securepay.wallet.domain.TransactionStatus.SUCCESSFUL")
@@ -106,4 +105,11 @@ public interface TransactionRepository extends JpaRepository<Transaction, UUID>,
             @Param("start") Instant start,
             @Param("end") Instant end
     );
+
+    @Query("SELECT COUNT(t) FROM Transaction t WHERE t.userId = :userId OR t.counterpartyUserId = :userId")
+    long countAllByUserId(@Param("userId") UUID userId);
+
+    long countByStatus(TransactionStatus status);
+
+    long countByTypeAndStatusAndCreatedAtBefore(TransactionType type, TransactionStatus status, Instant createdAt);
 }
