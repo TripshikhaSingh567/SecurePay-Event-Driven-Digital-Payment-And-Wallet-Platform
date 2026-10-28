@@ -12,7 +12,10 @@ import { LoginPage } from '@/pages/LoginPage';
 import { RegisterPage } from '@/pages/RegisterPage';
 import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
-import { ComingSoonPage } from '@/pages/ComingSoonPage';
+
+// Shared Feature Pages
+import { NotificationsPage } from '@/pages/NotificationsPage';
+import { ProfileSettingsPage } from '@/pages/ProfileSettingsPage';
 
 // Customer Pages
 import { CustomerDashboard } from '@/pages/customer/CustomerDashboard';
@@ -33,6 +36,11 @@ import { MerchantRevenuePage } from '@/pages/merchant/MerchantRevenuePage';
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
 import { AdminAlertsPage } from '@/pages/admin/AdminAlertsPage';
 import { AdminAlertDetailPage } from '@/pages/admin/AdminAlertDetailPage';
+import { AdminUsersPage } from '@/pages/admin/AdminUsersPage';
+import { AdminTransactionsPage } from '@/pages/admin/AdminTransactionsPage';
+import { AdminAuditLogsPage } from '@/pages/admin/AdminAuditLogsPage';
+import { AdminHealthPage } from '@/pages/admin/AdminHealthPage';
+import { AdminConfigPage } from '@/pages/admin/AdminConfigPage';
 
 // Icons
 import {
@@ -82,11 +90,14 @@ const merchantNavItems: NavItem[] = [
 ];
 
 const adminNavItems: NavItem[] = [
-  { label: 'System Health', path: '/admin', icon: Activity },
+  { label: 'Overview', path: '/admin', icon: LayoutDashboard },
+  { label: 'System Health', path: '/admin/health', icon: Activity },
   { label: 'Fraud Alerts', path: '/admin/alerts', icon: ShieldAlert },
+  { label: 'Transactions', path: '/admin/transactions', icon: CreditCard },
   { label: 'User Directory', path: '/admin/users', icon: Users },
   { label: 'Audit Logs', path: '/admin/audit', icon: FileText },
   { label: 'Platform Config', path: '/admin/config', icon: Sliders },
+  { label: 'Admin Settings', path: '/admin/settings', icon: Settings },
 ];
 
 export const App: React.FC = () => {
@@ -124,17 +135,8 @@ export const App: React.FC = () => {
                 <Route path="pay" element={<PayMerchantPage />} />
                 <Route path="beneficiaries" element={<BeneficiariesPage />} />
                 <Route path="activity" element={<ActivityPage />} />
-                <Route
-                  path="settings"
-                  element={
-                    <ComingSoonPage
-                      featureName="Account Settings & Security"
-                      phase="Phase 2"
-                      description="TOTP Multi-Factor Authentication management, active sessions, and notification preferences."
-                      returnPath="/app"
-                    />
-                  }
-                />
+                <Route path="settings" element={<ProfileSettingsPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
               </Route>
 
               {/* Merchant Portal */}
@@ -158,29 +160,9 @@ export const App: React.FC = () => {
                 <Route path="refunds" element={<MerchantRefundsPage />} />
                 <Route path="revenue" element={<MerchantRevenuePage />} />
                 <Route path="links" element={<Navigate to="/merchant/requests" replace />} />
-                <Route
-                  path="apikeys"
-                  element={
-                    <ComingSoonPage
-                      featureName="Developer API Keys"
-                      phase="Planned"
-                      description="API keys with hashed secret storage and permission scopes."
-                      returnPath="/merchant"
-                    />
-                  }
-                />
                 <Route path="settlements" element={<Navigate to="/merchant/revenue" replace />} />
-                <Route
-                  path="settings"
-                  element={
-                    <ComingSoonPage
-                      featureName="Merchant Settings"
-                      phase="Planned"
-                      description="Webhook endpoint registration, HMAC signature secrets, and business details."
-                      returnPath="/merchant"
-                    />
-                  }
-                />
+                <Route path="settings" element={<ProfileSettingsPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
               </Route>
 
               {/* Administrator Portal */}
@@ -199,42 +181,16 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<AdminDashboard />} />
+                <Route path="health" element={<AdminHealthPage />} />
                 <Route path="alerts" element={<AdminAlertsPage />} />
                 <Route path="alerts/:id" element={<AdminAlertDetailPage />} />
                 <Route path="fraud" element={<Navigate to="/admin/alerts" replace />} />
-                <Route
-                  path="users"
-                  element={
-                    <ComingSoonPage
-                      featureName="User Directory"
-                      phase="Phase 2"
-                      description="User management, account freeze controls, and Keycloak role mappings."
-                      returnPath="/admin"
-                    />
-                  }
-                />
-                <Route
-                  path="audit"
-                  element={
-                    <ComingSoonPage
-                      featureName="Platform Audit Trail"
-                      phase="Phase 7"
-                      description="Centralized audit log with correlation IDs, IP tracking, and tamper-evident event records."
-                      returnPath="/admin"
-                    />
-                  }
-                />
-                <Route
-                  path="config"
-                  element={
-                    <ComingSoonPage
-                      featureName="Platform Configuration"
-                      phase="Phase 7"
-                      description="Dynamic system parameters, maintenance mode toggles, and risk thresholds."
-                      returnPath="/admin"
-                    />
-                  }
-                />
+                <Route path="users" element={<AdminUsersPage />} />
+                <Route path="transactions" element={<AdminTransactionsPage />} />
+                <Route path="audit" element={<AdminAuditLogsPage />} />
+                <Route path="config" element={<AdminConfigPage />} />
+                <Route path="settings" element={<ProfileSettingsPage />} />
+                <Route path="notifications" element={<NotificationsPage />} />
               </Route>
 
               {/* 404 Not Found Catch-All */}

@@ -9,6 +9,7 @@ import { Badge } from '@/components/ui/Badge';
 import { Alert, AlertTitle, AlertDescription } from '@/components/ui/Alert';
 import { ErrorCard } from '@/components/ui/ErrorCard';
 import { useToast } from '@/components/ui/Toast';
+import { MaintenanceBanner } from '@/components/common/MaintenanceBanner';
 import { formatINR } from '@/lib/money';
 import {
   Wallet,
@@ -64,6 +65,7 @@ export const WalletPage: React.FC = () => {
     'idle' | 'initializing' | 'awaiting_payment' | 'verifying' | 'success' | 'failed' | 'pending_confirmation'
   >('idle');
   const [lastPaymentId, setLastPaymentId] = useState<string | null>(null);
+  const [isMaintenanceActive, setIsMaintenanceActive] = useState<boolean>(false);
 
   // Fetch live wallet balance
   const {
@@ -128,6 +130,10 @@ export const WalletPage: React.FC = () => {
       openRazorpayCheckout(data);
     },
     onError: (err: unknown) => {
+      const apiErr = err as ApiError;
+      if (apiErr?.status === 503 || apiErr?.code === 'MAINTENANCE_MODE') {
+        setIsMaintenanceActive(true);
+      }
       const msg = err instanceof Error ? err.message : 'Could not initiate payment.';
       setPaymentStatus('failed');
       setFormError(msg);
@@ -399,6 +405,9 @@ export const WalletPage: React.FC = () => {
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="space-y-6">
+                  {isMaintenanceActive && (
+                    <MaintenanceBanner message="Payments are temporarily paused for maintenance" />
+                  )}
                   {formError && (
                     <Alert variant="destructive">
                       <AlertTitle>Payment Notice</AlertTitle>
@@ -488,7 +497,7 @@ export const WalletPage: React.FC = () => {
                       numericRupees < 10 ||
                       numericRupees > 50000 ||
                       paymentStatus === 'initializing' ||
-                      paymentStatus === 'awaiting_payment'
+                      paymentStatus === 'awaiting_payment' || isMaintenanceActive
                     }
                   >
                     {paymentStatus === 'initializing' ? (

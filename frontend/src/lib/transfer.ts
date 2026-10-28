@@ -158,6 +158,12 @@ export function getTransferErrorMessage(error: { code?: string; message?: string
         message: 'This beneficiary is blocked and cannot receive transfers.',
         isNetworkError: false,
       };
+    case 'MAINTENANCE_MODE':
+      return {
+        title: 'Maintenance Mode',
+        message: 'Payments are temporarily paused for maintenance',
+        isNetworkError: false,
+      };
     case 'RATE_LIMITED':
       return {
         title: 'Too Many Requests',

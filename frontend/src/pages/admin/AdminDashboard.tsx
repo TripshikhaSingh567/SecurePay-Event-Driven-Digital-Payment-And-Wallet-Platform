@@ -1,13 +1,14 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/auth/AuthContext';
-import { adminFraudAlertApi, AdminFraudAlertResponse, ApiError } from '@/api/client';
+import { adminFraudAlertApi, adminHealthApi, AdminFraudAlertResponse, ApiError } from '@/api/client';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorCard } from '@/components/ui/ErrorCard';
 import { formatINR } from '@/lib/money';
+import { formatDuration } from '@/lib/time';
 import {
   ShieldAlert,
   ShieldCheck,
@@ -15,6 +16,10 @@ import {
   Lock,
   RefreshCw,
   ExternalLink,
+  Activity,
+  Send,
+  Layers,
+
 } from 'lucide-react';
 import { Link, useNavigate } from 'react-router-dom';
 
@@ -78,6 +83,18 @@ export const AdminDashboard: React.FC = () => {
     retry: 2,
   });
 
+  // Query Real System Health Telemetry
+  const {
+    data: healthData,
+    isLoading: isHealthLoading,
+    refetch: refetchHealth,
+  } = useQuery({
+    queryKey: ['adminHealth'],
+    queryFn: () => adminHealthApi.getHealth(),
+    enabled: isAuthReady,
+    retry: 2,
+  });
+
   const openCount = openData?.totalElements ?? 0;
   const approvedCount = approvedData?.totalElements ?? 0;
   const rejectedCount = rejectedData?.totalElements ?? 0;
@@ -88,6 +105,7 @@ export const AdminDashboard: React.FC = () => {
     refetchApproved();
     refetchRejected();
     refetchLatest();
+    refetchHealth();
   };
 
   return (
@@ -230,6 +248,123 @@ export const AdminDashboard: React.FC = () => {
               <span className="text-muted-foreground">Reversals committed</span>
               <Link to="/admin/alerts" className="font-semibold text-primary hover:underline">
                 View history &rarr;
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Real Platform & Operations Telemetry Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        {/* Overall System Health Card */}
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <span>Platform Health</span>
+              <Activity className="h-4 w-4 text-primary" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-2">
+              <Badge
+                variant={
+                  healthData?.status === 'UP'
+                    ? 'successful'
+                    : healthData?.status === 'DEGRADED'
+                    ? 'held'
+                    : 'failed'
+                }
+                statusDot
+              >
+                {isHealthLoading ? '...' : healthData?.status || 'UNKNOWN'}
+              </Badge>
+              {healthData?.system && (
+                <span className="text-xs text-muted-foreground">
+                  v{healthData.system.version}
+                </span>
+              )}
+            </div>
+            <p className="text-xs text-muted-foreground mt-1.5">
+              {healthData?.system ? `Uptime: ${formatDuration(healthData.system.uptimeSeconds)}` : 'Connecting...'}
+            </p>
+            <div className="mt-3 pt-2.5 border-t border-border flex justify-between items-center text-xs">
+              <span className="text-muted-foreground">Live Telemetry</span>
+              <Link to="/admin/health" className="font-semibold text-primary hover:underline">
+                View health &rarr;
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Held Transfers Card */}
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <span>Held Transfers</span>
+              <ShieldAlert className="h-4 w-4 text-amber-500" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-extrabold tracking-tight tabular-nums text-foreground">
+              {isHealthLoading ? '...' : healthData?.operations.heldTransfersCount ?? 0}
+            </div>
+            <p className="text-xs text-amber-600 font-medium mt-1">
+              Escrow funds on hold
+            </p>
+            <div className="mt-3 pt-2.5 border-t border-border flex justify-between items-center text-xs">
+              <span className="text-muted-foreground">Fraud queue</span>
+              <Link to="/admin/transactions?status=HELD" className="font-semibold text-primary hover:underline">
+                Inspect &rarr;
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Pending Top-ups Card */}
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <span>Pending Top-ups (&gt;10m)</span>
+              <Layers className="h-4 w-4 text-primary" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-extrabold tracking-tight tabular-nums text-foreground">
+              {isHealthLoading ? '...' : healthData?.operations.pendingTopupsOlderThan10Min ?? 0}
+            </div>
+            <p className="text-xs text-muted-foreground font-medium mt-1">
+              Delayed provider callbacks
+            </p>
+            <div className="mt-3 pt-2.5 border-t border-border flex justify-between items-center text-xs">
+              <span className="text-muted-foreground">Auto-reconciliation</span>
+              <Link to="/admin/transactions?type=TOPUP" className="font-semibold text-primary hover:underline">
+                View top-ups &rarr;
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Outbox Backlog Card */}
+        <Card className="border-border">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              <span>Outbox Backlog</span>
+              <Send className="h-4 w-4 text-primary" />
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-extrabold tracking-tight tabular-nums text-foreground">
+              {isHealthLoading ? '...' : healthData?.outbox.unsentCount ?? 0}
+            </div>
+            <p className="text-xs text-muted-foreground font-medium mt-1">
+              {healthData?.outbox.failedCount
+                ? `${healthData.outbox.failedCount} failed events`
+                : 'Kafka publisher queue'}
+            </p>
+            <div className="mt-3 pt-2.5 border-t border-border flex justify-between items-center text-xs">
+              <span className="text-muted-foreground">Publisher status</span>
+              <Link to="/admin/health" className="font-semibold text-primary hover:underline">
+                Diagnostics &rarr;
               </Link>
             </div>
           </CardContent>

@@ -19,6 +19,7 @@ import {
   TransferAttemptState,
   TransferAttemptParams,
 } from '@/lib/transfer';
+import { MaintenanceBanner } from '@/components/common/MaintenanceBanner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -89,6 +90,7 @@ export const SendMoneyPage: React.FC = () => {
   const [completedTx, setCompletedTx] = useState<TransactionDetailResponse | null>(null);
   const [timedOut, setTimedOut] = useState<boolean>(false);
   const [copiedTxId, setCopiedTxId] = useState<boolean>(false);
+  const [isMaintenanceActive, setIsMaintenanceActive] = useState<boolean>(false);
 
   // Fetch Wallet Balance
   const { data: walletSummary, isLoading: isWalletLoading } = useQuery({
@@ -210,6 +212,9 @@ export const SendMoneyPage: React.FC = () => {
       const apiErr = err as ApiError;
       const isNetwork = apiErr?.code === 'NETWORK_ERROR' || apiErr?.status === 0;
 
+      if (apiErr?.status === 503 || apiErr?.code === 'MAINTENANCE_MODE') {
+        setIsMaintenanceActive(true);
+      }
       // Update attempt tracker to allow exact key reuse ONLY on network failure
       setPreviousAttempt({
         params: currentParams,
@@ -332,6 +337,11 @@ export const SendMoneyPage: React.FC = () => {
         </Card>
       )}
 
+      {/* Maintenance Mode Banner */}
+      {isMaintenanceActive && (
+        <MaintenanceBanner message="Payments are temporarily paused for maintenance" />
+      )}
+
       {/* Transfer Inline Error Display */}
       {transferError && !isSubmitting && (
         <div className="p-4 rounded-xl bg-destructive-subtle/20 border border-destructive/30 space-y-3">
@@ -355,7 +365,7 @@ export const SendMoneyPage: React.FC = () => {
                 size="sm"
                 variant="outline"
                 onClick={handleExecuteTransfer}
-                disabled={isSubmitting}
+                disabled={isSubmitting || isMaintenanceActive}
               >
                 <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                 Retry Attempt (Reusing Idempotency Key)
@@ -634,6 +644,7 @@ export const SendMoneyPage: React.FC = () => {
               <Button
                 type="button"
                 onClick={() => setIsConfirmDialogOpen(true)}
+                disabled={isMaintenanceActive}
               >
                 <Send className="h-3.5 w-3.5 mr-1.5" />
                 Confirm &amp; Send Money
@@ -669,13 +680,13 @@ export const SendMoneyPage: React.FC = () => {
               type="button"
               variant="outline"
               onClick={() => setIsConfirmDialogOpen(false)}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isMaintenanceActive}
             >
               Cancel
             </Button>
             <Button
               onClick={handleExecuteTransfer}
-              disabled={isSubmitting}
+              disabled={isSubmitting || isMaintenanceActive}
             >
               {isSubmitting ? 'Submitting...' : 'Authorize Transfer'}
             </Button>

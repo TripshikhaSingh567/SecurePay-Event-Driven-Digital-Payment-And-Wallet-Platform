@@ -311,6 +311,12 @@ export function getMerchantErrorMessage(error: { code?: string; message?: string
         message: 'This transaction exceeds your daily wallet spending limit.',
         isNetworkError: false,
       };
+    case 'MAINTENANCE_MODE':
+      return {
+        title: 'Maintenance Mode',
+        message: 'Payments are temporarily paused for maintenance',
+        isNetworkError: false,
+      };
     case 'RATE_LIMITED':
       return {
         title: 'Rate Limit Reached',

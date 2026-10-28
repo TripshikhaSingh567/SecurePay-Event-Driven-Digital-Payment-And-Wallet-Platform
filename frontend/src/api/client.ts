@@ -702,3 +702,368 @@ export const customerPaymentRequestApi = {
       token,
     }),
 };
+
+
+// ==================== PLATFORM & NOTIFICATIONS ====================
+
+export interface NotificationItem {
+  id: string;
+  userId: string;
+  type: string;
+  title: string;
+  message: string;
+  read: boolean;
+  relatedTransactionId?: string;
+  createdAt: string;
+}
+
+export interface NotificationPageResponse {
+  content: NotificationItem[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
+
+export interface UnreadCountResponse {
+  unreadCount: number;
+}
+
+export const notificationApi = {
+  getNotifications: (params?: { unread?: boolean; page?: number; size?: number }, token?: string) => {
+    const searchParams = new URLSearchParams({
+      page: String(params?.page ?? 0),
+      size: String(params?.size ?? 20),
+    });
+    if (params?.unread !== undefined) {
+      searchParams.set('unread', String(params.unread));
+    }
+    return apiClient<NotificationPageResponse>(`/api/notifications?${searchParams.toString()}`, { token });
+  },
+
+  getUnreadCount: (token?: string) =>
+    apiClient<UnreadCountResponse>('/api/notifications/unread-count', { token }),
+
+  markAsRead: (id: string, token?: string) =>
+    apiClient<NotificationItem>(`/api/notifications/${id}/read`, {
+      method: 'POST',
+      token,
+    }),
+
+  markAllAsRead: (token?: string) =>
+    apiClient<{ updatedCount: number }>('/api/notifications/read-all', {
+      method: 'POST',
+      token,
+    }),
+};
+
+// ==================== PROFILE & SECURITY ACTIVITY ====================
+
+export interface UserProfileData {
+  id: string;
+  email: string;
+  fullName: string;
+  accountType: 'CUSTOMER' | 'MERCHANT';
+  createdAt: string;
+  updatedAt: string;
+  mfaEnabled: boolean | null;
+}
+
+export interface UpdateProfilePayload {
+  fullName: string;
+}
+
+export interface SecurityActivityItem {
+  id: number;
+  eventType: string;
+  outcome: string;
+  ip: string;
+  createdAt: string;
+}
+
+export const profileApi = {
+  getProfile: (token?: string) =>
+    apiClient<UserProfileData>('/api/profile', { token }),
+
+  updateProfile: (data: UpdateProfilePayload, token?: string) =>
+    apiClient<UserProfileData>('/api/profile', {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+
+  getSecurityActivity: (token?: string) =>
+    apiClient<SecurityActivityItem[]>('/api/security/activity', { token }),
+};
+
+// ==================== ADMIN USERS ====================
+
+export interface AdminUserListItem {
+  id: string;
+  fullName: string;
+  email: string;
+  accountType: string;
+  status: string;
+  createdAt: string;
+  walletBalanceMinor: number;
+}
+
+export interface AdminUserPageResponse {
+  content: AdminUserListItem[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
+
+export interface AdminUserDetail {
+  profile: {
+    id: string;
+    fullName: string;
+    email: string;
+    accountType: string;
+    status: string;
+    createdAt: string;
+    updatedAt: string;
+  };
+  walletBalanceMinor: number;
+  transactionCount: number;
+  openAlertCount: number;
+}
+
+export const adminUsersApi = {
+  getUsers: (params?: { type?: string; q?: string; page?: number; size?: number }, token?: string) => {
+    const searchParams = new URLSearchParams({
+      page: String(params?.page ?? 0),
+      size: String(params?.size ?? 20),
+    });
+    if (params?.type && params.type !== 'ALL') {
+      searchParams.set('type', params.type);
+    }
+    if (params?.q && params.q.trim()) {
+      searchParams.set('q', params.q.trim());
+    }
+    return apiClient<AdminUserPageResponse>(`/api/admin/users?${searchParams.toString()}`, { token });
+  },
+
+  getUserDetail: (id: string, token?: string) =>
+    apiClient<AdminUserDetail>(`/api/admin/users/${id}`, { token }),
+};
+
+// ==================== ADMIN TRANSACTIONS ====================
+
+export interface AdminTransactionItem {
+  id: string;
+  type: string;
+  status: string;
+  userId: string;
+  counterpartyUserId?: string;
+  amountMinor: number;
+  currency: string;
+  reference: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminTransactionPageResponse {
+  content: AdminTransactionItem[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
+
+export interface LedgerEntryItem {
+  entryId: string;
+  journalId: string;
+  journalKind: string;
+  accountId: string;
+  direction: 'DEBIT' | 'CREDIT';
+  amountMinor: number;
+  createdAt: string;
+}
+
+export interface AdminTransactionDetail {
+  transaction: AdminTransactionItem;
+  ledgerEntries: LedgerEntryItem[];
+  fraudAlert?: {
+    alertId: string;
+    transactionId: string;
+    riskScore: number;
+    severity?: string;
+    status?: string;
+    triggeredRules?: string;
+    createdAt: string;
+    decidedAt?: string;
+    decisionNote?: string;
+  };
+  auditLogs: AdminAuditLogItem[];
+}
+
+export const adminTransactionsApi = {
+  getTransactions: (
+    params?: {
+      type?: string;
+      status?: string;
+      search?: string;
+      q?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+      size?: number;
+    },
+    token?: string
+  ) => {
+    const searchParams = new URLSearchParams({
+      page: String(params?.page ?? 0),
+      size: String(params?.size ?? 20),
+    });
+    if (params?.type && params.type !== 'ALL') searchParams.set('type', params.type);
+    if (params?.status && params.status !== 'ALL') searchParams.set('status', params.status);
+    const query = params?.q?.trim() || params?.search?.trim();
+    if (query) searchParams.set('q', query);
+    if (params?.from) searchParams.set('from', params.from);
+    if (params?.to) searchParams.set('to', params.to);
+    return apiClient<AdminTransactionPageResponse>(`/api/admin/transactions?${searchParams.toString()}`, { token });
+  },
+
+  getTransactionDetail: (id: string, token?: string) =>
+    apiClient<AdminTransactionDetail>(`/api/admin/transactions/${id}`, { token }),
+};
+
+// ==================== ADMIN AUDIT LOGS ====================
+
+export interface AdminAuditLogItem {
+  id: number;
+  actor?: string;
+  action: string;
+  resourceType: string;
+  resourceId?: string;
+  outcome: string;
+  correlationId?: string;
+  details?: string;
+  createdAt: string;
+}
+
+export interface AdminAuditLogPageResponse {
+  content: AdminAuditLogItem[];
+  totalElements: number;
+  totalPages: number;
+  number: number;
+  size: number;
+  first: boolean;
+  last: boolean;
+  empty: boolean;
+}
+
+export const adminAuditLogsApi = {
+  getAuditLogs: (
+    params?: {
+      action?: string;
+      actorId?: string;
+      resourceType?: string;
+      outcome?: string;
+      correlationId?: string;
+      from?: string;
+      to?: string;
+      page?: number;
+      size?: number;
+    },
+    token?: string
+  ) => {
+    const searchParams = new URLSearchParams({
+      page: String(params?.page ?? 0),
+      size: String(params?.size ?? 20),
+    });
+    if (params?.action && params.action !== 'ALL') searchParams.set('action', params.action);
+    if (params?.actorId && params.actorId.trim()) searchParams.set('actorId', params.actorId.trim());
+    if (params?.resourceType && params.resourceType !== 'ALL') searchParams.set('resourceType', params.resourceType);
+    if (params?.outcome && params.outcome !== 'ALL') searchParams.set('outcome', params.outcome);
+    if (params?.correlationId && params.correlationId.trim()) searchParams.set('correlationId', params.correlationId.trim());
+    if (params?.from) searchParams.set('from', params.from);
+    if (params?.to) searchParams.set('to', params.to);
+    return apiClient<AdminAuditLogPageResponse>(`/api/admin/audit-logs?${searchParams.toString()}`, { token });
+  },
+};
+
+// ==================== ADMIN HEALTH ====================
+
+export interface ComponentHealth {
+  status: 'UP' | 'DOWN' | 'DEGRADED';
+  latencyMs?: number;
+  details?: string;
+}
+
+export interface OutboxHealth {
+  status: 'UP' | 'DOWN' | 'DEGRADED';
+  unsentCount: number;
+  failedCount: number;
+  oldestAgeSeconds?: number;
+}
+
+export interface DeadLetterHealth {
+  status: 'UP' | 'DOWN' | 'DEGRADED';
+  countLast24Hours: number;
+}
+
+export interface OperationsHealth {
+  pendingTopupsOlderThan10Min: number;
+  heldTransfersCount: number;
+  openFraudAlertsCount: number;
+  lastFraudEvaluationAt?: string;
+  lastReconciliationRunAt?: string;
+}
+
+export interface SystemInfo {
+  version: string;
+  uptimeSeconds: number;
+}
+
+export interface AdminHealthData {
+  status: 'UP' | 'DOWN' | 'DEGRADED';
+  database: ComponentHealth;
+  kafka: ComponentHealth;
+  outbox: OutboxHealth;
+  deadLetter: DeadLetterHealth;
+  operations: OperationsHealth;
+  system: SystemInfo;
+}
+
+export const adminHealthApi = {
+  getHealth: (token?: string) =>
+    apiClient<AdminHealthData>('/api/admin/health', { token }),
+};
+
+// ==================== ADMIN CONFIG ====================
+
+export interface AdminConfigItem {
+  configKey: string;
+  configValue: string;
+  description?: string;
+  updatedBy?: string;
+  updatedAt?: string;
+}
+
+export const adminConfigApi = {
+  getAll: (token?: string) =>
+    apiClient<AdminConfigItem[]>('/api/admin/config', { token }),
+
+  get: (key: string, token?: string) =>
+    apiClient<AdminConfigItem>(`/api/admin/config/${encodeURIComponent(key)}`, { token }),
+
+  update: (key: string, data: { value: string }, token?: string) =>
+    apiClient<AdminConfigItem>(`/api/admin/config/${encodeURIComponent(key)}`, {
+      method: 'PUT',
+      token,
+      body: JSON.stringify(data),
+    }),
+};
