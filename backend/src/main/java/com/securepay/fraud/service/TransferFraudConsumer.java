@@ -17,6 +17,7 @@ import com.securepay.ledger.domain.LedgerAccount;
 import com.securepay.ledger.service.JournalEntryRequest;
 import com.securepay.ledger.service.JournalRequest;
 import com.securepay.ledger.service.LedgerService;
+import com.securepay.merchant.service.MerchantPaymentSagaHook;
 import com.securepay.outbox.service.OutboxService;
 import com.securepay.transfer.saga.SagaInstance;
 import com.securepay.transfer.saga.SagaInstanceRepository;
@@ -52,6 +53,7 @@ public class TransferFraudConsumer {
     private final OutboxService outboxService;
     private final AuditService auditService;
     private final ConfigService configService;
+    private final MerchantPaymentSagaHook merchantPaymentSagaHook;
     private final JsonMapper objectMapper;
 
     public TransferFraudConsumer(
@@ -63,7 +65,8 @@ public class TransferFraudConsumer {
             LedgerService ledgerService,
             OutboxService outboxService,
             AuditService auditService,
-            ConfigService configService
+            ConfigService configService,
+            MerchantPaymentSagaHook merchantPaymentSagaHook
     ) {
         this.processedEventRepository = processedEventRepository;
         this.sagaInstanceRepository = sagaInstanceRepository;
@@ -74,6 +77,7 @@ public class TransferFraudConsumer {
         this.outboxService = outboxService;
         this.auditService = auditService;
         this.configService = configService;
+        this.merchantPaymentSagaHook = merchantPaymentSagaHook;
         this.objectMapper = JsonMapper.builder().build();
     }
 
@@ -165,6 +169,7 @@ public class TransferFraudConsumer {
             transactionRepository.save(tx);
 
             saga.setState(SagaState.COMPLETED);
+            merchantPaymentSagaHook.onTransactionCompleted(transactionId);
             saga.setUpdatedAt(Instant.now());
             sagaInstanceRepository.save(saga);
 

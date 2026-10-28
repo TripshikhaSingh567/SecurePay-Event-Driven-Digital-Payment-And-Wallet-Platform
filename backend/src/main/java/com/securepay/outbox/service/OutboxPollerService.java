@@ -72,7 +72,7 @@ public class OutboxPollerService {
         if (agg.equals(KafkaTopicConstants.FRAUD_EVENTS) || type.startsWith("FRAUD_")) {
             return KafkaTopicConstants.FRAUD_EVENTS;
         }
-        if (agg.equals(KafkaTopicConstants.PAYMENT_EVENTS) || type.startsWith("PAYMENT_")) {
+        if (agg.equals(KafkaTopicConstants.PAYMENT_EVENTS) || type.startsWith("PAYMENT_") || type.startsWith("REFUND_")) {
             return KafkaTopicConstants.PAYMENT_EVENTS;
         }
         return agg.isBlank() ? KafkaTopicConstants.TRANSFER_EVENTS : agg;

@@ -85,6 +85,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/public/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
+                        .requestMatchers("/api/merchant/**").hasRole("MERCHANT")
+                        .requestMatchers("/api/payment-requests/**").hasRole("CUSTOMER")
                         .requestMatchers("/api/wallet/**", "/api/transactions/**", "/api/beneficiaries/**", "/api/transfers/**").hasAnyRole("CUSTOMER", "MERCHANT")
                         .anyRequest().authenticated()
                 )
