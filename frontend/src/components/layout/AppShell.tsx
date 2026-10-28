@@ -115,7 +115,12 @@ export const AppShell: React.FC<AppShellProps> = ({
         <nav className="flex-1 px-3 py-4 space-y-1 overflow-y-auto">
           {navItems.map((item) => {
             const Icon = item.icon;
-            const isActive = location.pathname === item.path;
+            const isActive =
+              location.pathname === item.path ||
+              (item.path !== '/app' &&
+                item.path !== '/merchant' &&
+                item.path !== '/admin' &&
+                location.pathname.startsWith(item.path));
 
             return (
               <Link

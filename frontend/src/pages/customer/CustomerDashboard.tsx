@@ -10,8 +10,9 @@ import { ErrorCard } from '@/components/ui/ErrorCard';
 import { formatINR } from '@/lib/money';
 import {
   Wallet,
+  ArrowUp,
+  ArrowDown,
   ArrowUpRight,
-  ArrowDownLeft,
   PlusCircle,
   Receipt,
   UserCheck,
@@ -183,7 +184,7 @@ export const CustomerDashboard: React.FC = () => {
                   Top-up Funds
                 </Button>
               </Link>
-              <Link to="/app/transfers" className="flex-1">
+              <Link to="/app/transfer" className="flex-1">
                 <Button size="sm" variant="outline" className="w-full text-xs font-semibold">
                   <ArrowUpRight className="mr-1.5 h-3.5 w-3.5" />
                   Transfer
@@ -309,12 +310,19 @@ export const CustomerDashboard: React.FC = () => {
                               }`}
                             >
                               {isCredit ? (
-                                <ArrowDownLeft className="h-3.5 w-3.5" />
+                                <ArrowUp className="h-3.5 w-3.5 stroke-[2.5]" />
                               ) : (
-                                <ArrowUpRight className="h-3.5 w-3.5" />
+                                <ArrowDown className="h-3.5 w-3.5 stroke-[2.5]" />
                               )}
                             </div>
-                            <span className="font-semibold text-xs">{tx.type}</span>
+                            <div>
+                              <span className="font-semibold text-xs block">{tx.type}</span>
+                              {tx.counterpartyName && (
+                                <span className="text-[11px] text-muted-foreground block truncate max-w-[140px]">
+                                  {tx.counterpartyName}
+                                </span>
+                              )}
+                            </div>
                           </div>
                         </td>
                         <td className="py-3 px-4 text-xs text-muted-foreground">
@@ -332,6 +340,8 @@ export const CustomerDashboard: React.FC = () => {
                                 ? 'successful'
                                 : tx.status === 'PENDING'
                                 ? 'pending'
+                                : tx.status === 'HELD'
+                                ? 'held'
                                 : tx.status === 'FAILED'
                                 ? 'failed'
                                 : 'reversed'

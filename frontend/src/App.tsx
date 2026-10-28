@@ -1,5 +1,5 @@
 import React from 'react';
-import { BrowserRouter, Routes, Route, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Outlet, Navigate } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { AuthProvider } from '@/auth/AuthContext';
 import { ToastProvider } from '@/components/ui/Toast';
@@ -14,12 +14,20 @@ import { AuthCallbackPage } from '@/pages/AuthCallbackPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 import { ComingSoonPage } from '@/pages/ComingSoonPage';
 
-// Dashboards
+// Customer Pages
 import { CustomerDashboard } from '@/pages/customer/CustomerDashboard';
 import { WalletPage } from '@/pages/customer/WalletPage';
 import { ActivityPage } from '@/pages/customer/ActivityPage';
+import { BeneficiariesPage } from '@/pages/customer/BeneficiariesPage';
+import { SendMoneyPage } from '@/pages/customer/SendMoneyPage';
+
+// Merchant Pages
 import { MerchantDashboard } from '@/pages/merchant/MerchantDashboard';
+
+// Admin Pages
 import { AdminDashboard } from '@/pages/admin/AdminDashboard';
+import { AdminAlertsPage } from '@/pages/admin/AdminAlertsPage';
+import { AdminAlertDetailPage } from '@/pages/admin/AdminAlertDetailPage';
 
 // Icons
 import {
@@ -52,7 +60,7 @@ const queryClient = new QueryClient({
 const customerNavItems: NavItem[] = [
   { label: 'Dashboard', path: '/app', icon: LayoutDashboard },
   { label: 'Wallet & Top-up', path: '/app/wallet', icon: Wallet },
-  { label: 'P2P Transfers', path: '/app/transfers', icon: ArrowLeftRight },
+  { label: 'P2P Transfers', path: '/app/transfer', icon: ArrowLeftRight },
   { label: 'Beneficiaries', path: '/app/beneficiaries', icon: Users },
   { label: 'Activity & Statements', path: '/app/activity', icon: History },
   { label: 'Account Settings', path: '/app/settings', icon: Settings },
@@ -69,7 +77,7 @@ const merchantNavItems: NavItem[] = [
 
 const adminNavItems: NavItem[] = [
   { label: 'System Health', path: '/admin', icon: Activity },
-  { label: 'Fraud & Risk Engine', path: '/admin/fraud', icon: ShieldAlert },
+  { label: 'Fraud Alerts', path: '/admin/alerts', icon: ShieldAlert },
   { label: 'User Directory', path: '/admin/users', icon: Users },
   { label: 'Audit Logs', path: '/admin/audit', icon: FileText },
   { label: 'Platform Config', path: '/admin/config', icon: Sliders },
@@ -105,28 +113,9 @@ export const App: React.FC = () => {
               >
                 <Route index element={<CustomerDashboard />} />
                 <Route path="wallet" element={<WalletPage />} />
-                <Route
-                  path="transfers"
-                  element={
-                    <ComingSoonPage
-                      featureName="P2P Transfers"
-                      phase="Phase 4"
-                      description="Zero-loss peer-to-peer transfers with orchestrated hold sagas, idempotency keys, and automated compensation."
-                      returnPath="/app"
-                    />
-                  }
-                />
-                <Route
-                  path="beneficiaries"
-                  element={
-                    <ComingSoonPage
-                      featureName="Beneficiary Directory"
-                      phase="Phase 4"
-                      description="Saved recipient address book with account lookup privacy protection and risk validation."
-                      returnPath="/app"
-                    />
-                  }
-                />
+                <Route path="transfer" element={<SendMoneyPage />} />
+                <Route path="transfers" element={<Navigate to="/app/transfer" replace />} />
+                <Route path="beneficiaries" element={<BeneficiariesPage />} />
                 <Route path="activity" element={<ActivityPage />} />
                 <Route
                   path="settings"
@@ -230,17 +219,9 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<AdminDashboard />} />
-                <Route
-                  path="fraud"
-                  element={
-                    <ComingSoonPage
-                      featureName="Fraud & Risk Engine"
-                      phase="Phase 5"
-                      description="Real-time Kafka event processor with velocity checks, volume threshold rules, and manual case review queues."
-                      returnPath="/admin"
-                    />
-                  }
-                />
+                <Route path="alerts" element={<AdminAlertsPage />} />
+                <Route path="alerts/:id" element={<AdminAlertDetailPage />} />
+                <Route path="fraud" element={<Navigate to="/admin/alerts" replace />} />
                 <Route
                   path="users"
                   element={
