@@ -1,5 +1,8 @@
 package com.securepay.common.api;
 
+import com.securepay.common.appconfig.ConfigKeyNotFoundException;
+import com.securepay.common.appconfig.InvalidConfigValueException;
+import com.securepay.common.appconfig.MaintenanceModeException;
 import com.securepay.common.idempotency.IdempotencyPayloadMismatchException;
 import com.securepay.identity.api.EmailAlreadyRegisteredException;
 import com.securepay.identity.api.IdentityProviderUnavailableException;
@@ -12,6 +15,7 @@ import com.securepay.merchant.service.exception.PaymentRequestExpiredException;
 import com.securepay.merchant.service.exception.PaymentRequestNotFoundException;
 import com.securepay.merchant.service.exception.PaymentRequestNotPayableException;
 import com.securepay.merchant.service.exception.RefundExceedsRefundableException;
+import com.securepay.notification.service.NotificationNotFoundException;
 import com.securepay.transfer.service.exception.InvalidAmountException;
 import com.securepay.transfer.service.exception.AlertAlreadyDecidedException;
 import com.securepay.transfer.service.exception.BeneficiaryBlockedException;
@@ -159,6 +163,21 @@ public class GlobalExceptionHandler {
         ErrorResponse body = new ErrorResponse(
                 HttpStatus.NOT_FOUND.value(),
                 "TRANSACTION_NOT_FOUND",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(NotificationNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNotificationNotFound(NotificationNotFoundException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Notification not found [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                "NOTIFICATION_NOT_FOUND",
                 ex.getMessage(),
                 correlationId
         );
@@ -459,6 +478,51 @@ public class GlobalExceptionHandler {
                 correlationId
         );
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(MaintenanceModeException.class)
+    public ResponseEntity<ErrorResponse> handleMaintenanceMode(MaintenanceModeException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Request rejected due to maintenance mode [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                "MAINTENANCE_MODE",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(InvalidConfigValueException.class)
+    public ResponseEntity<ErrorResponse> handleInvalidConfigValue(InvalidConfigValueException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Invalid config value [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.BAD_REQUEST.value(),
+                "INVALID_CONFIG_VALUE",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .contentType(APPLICATION_JSON_UTF8)
+                .body(body);
+    }
+
+    @ExceptionHandler(ConfigKeyNotFoundException.class)
+    public ResponseEntity<ErrorResponse> handleConfigKeyNotFound(ConfigKeyNotFoundException ex) {
+        String correlationId = CorrelationIdFilter.getCorrelationId();
+        log.warn("Config key not found [correlationId={}]: {}", correlationId, ex.getMessage());
+        ErrorResponse body = new ErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                "CONFIG_KEY_NOT_FOUND",
+                ex.getMessage(),
+                correlationId
+        );
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
                 .contentType(APPLICATION_JSON_UTF8)
                 .body(body);
     }

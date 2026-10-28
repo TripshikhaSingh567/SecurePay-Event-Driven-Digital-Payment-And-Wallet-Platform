@@ -28,6 +28,7 @@ public class TopupReconciliationService {
     private final RazorpayGateway razorpayGateway;
     private final WalletService walletService;
     private final AuditService auditService;
+    private volatile Instant lastReconciliationRun;
 
     public TopupReconciliationService(
             TransactionRepository transactionRepository,
@@ -45,6 +46,7 @@ public class TopupReconciliationService {
 
     @Scheduled(fixedDelayString = "${securepay.reconciliation.interval-ms:120000}", initialDelay = 60000)
     public void reconcilePendingTopups() {
+        this.lastReconciliationRun = Instant.now();
         Instant now = Instant.now();
         Instant fiveMinutesAgo = now.minus(Duration.ofMinutes(5));
         Instant thirtyMinutesAgo = now.minus(Duration.ofMinutes(30));
@@ -126,5 +128,9 @@ public class TopupReconciliationService {
                 "reconciliation-job",
                 reason
         );
+    }
+
+    public Instant getLastReconciliationRun() {
+        return lastReconciliationRun;
     }
 }

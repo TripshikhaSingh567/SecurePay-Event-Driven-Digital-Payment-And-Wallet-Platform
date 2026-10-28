@@ -67,7 +67,7 @@ Reconciliation job: polls Razorpay for orders pending longer than N minutes. Web
 | V3 | 3 | `ledger_account`, `journal_entry`, `transaction`, `payment_order`, `payment_attempt` |
 | V4 | 4 / 6A | `beneficiary`, `saga_instance`, `fraud_alert` (with `triggered_rules` jsonb, updated `transaction` status constraint) |
 | V5 | 5 | `payment_request`, `refund` |
-| V6 | 6 | `fraud_alert` (triggered rules as JSON), `investigation_case`, `case_decision`, `failed_event` |
+| V6 | 6 | `notification`, `failed_event`, `audit_log` append-only trigger and metadata, `application_configuration` defaults |
 
 Seeded demo data goes in a separate profile or script, never in versioned migrations.
 

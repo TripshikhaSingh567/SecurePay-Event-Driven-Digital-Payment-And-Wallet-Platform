@@ -43,6 +43,7 @@ public class TransferFraudConsumer {
 
     private static final Logger log = LoggerFactory.getLogger(TransferFraudConsumer.class);
     private static final String CONSUMER_NAME = "securepay-fraud";
+    private static volatile Instant lastFraudEvaluationTimestamp;
 
     private final ProcessedEventRepository processedEventRepository;
     private final SagaInstanceRepository sagaInstanceRepository;
@@ -79,6 +80,10 @@ public class TransferFraudConsumer {
         this.configService = configService;
         this.merchantPaymentSagaHook = merchantPaymentSagaHook;
         this.objectMapper = JsonMapper.builder().build();
+    }
+
+    public static Instant getLastFraudEvaluationTimestamp() {
+        return lastFraudEvaluationTimestamp;
     }
 
     @KafkaListener(topics = KafkaTopicConstants.TRANSFER_EVENTS, groupId = CONSUMER_NAME)
@@ -153,6 +158,7 @@ public class TransferFraudConsumer {
         // Build context and evaluate
         FraudContext context = fraudContextBuilder.buildContext(senderUserId, recipientUserId, amountMinor, config);
         FraudEvaluationResult result = FraudEngine.evaluate(context, config);
+        lastFraudEvaluationTimestamp = Instant.now();
 
         if (!result.isHeld()) {
             // LOW RISK: Complete transfer

@@ -23,6 +23,12 @@ public class AuditLog {
     @Column(name = "resource_id", length = 128)
     private String resourceId;
 
+    @Column(name = "outcome", nullable = false, length = 32)
+    private String outcome = "SUCCESS";
+
+    @Column(name = "correlation_id", length = 128)
+    private String correlationId;
+
     @Column(name = "ip_address", length = 64)
     private String ipAddress;
 
@@ -43,6 +49,8 @@ public class AuditLog {
             String action,
             String resourceType,
             String resourceId,
+            String outcome,
+            String correlationId,
             String ipAddress,
             String userAgent,
             String details
@@ -51,6 +59,8 @@ public class AuditLog {
         this.action = action;
         this.resourceType = resourceType;
         this.resourceId = resourceId;
+        this.outcome = outcome != null && !outcome.isBlank() ? outcome : "SUCCESS";
+        this.correlationId = correlationId;
         this.ipAddress = ipAddress;
         this.userAgent = userAgent;
         this.details = details;
@@ -95,6 +105,22 @@ public class AuditLog {
 
     public void setResourceId(String resourceId) {
         this.resourceId = resourceId;
+    }
+
+    public String getOutcome() {
+        return outcome;
+    }
+
+    public void setOutcome(String outcome) {
+        this.outcome = outcome;
+    }
+
+    public String getCorrelationId() {
+        return correlationId;
+    }
+
+    public void setCorrelationId(String correlationId) {
+        this.correlationId = correlationId;
     }
 
     public String getIpAddress() {

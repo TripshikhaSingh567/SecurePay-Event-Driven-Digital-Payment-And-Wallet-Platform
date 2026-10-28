@@ -249,5 +249,61 @@ public class KeycloakAdminClientImpl implements KeycloakAdminClient {
         }
     }
 
+    @Override
+    public void updateUserFullName(String userId, String fullName) {
+        try {
+            String token = getServiceAccountToken();
+            String firstName = fullName;
+            String lastName = "";
+            int spaceIdx = fullName.trim().indexOf(' ');
+            if (spaceIdx > 0) {
+                firstName = fullName.trim().substring(0, spaceIdx);
+                lastName = fullName.trim().substring(spaceIdx + 1);
+            }
+
+            Map<String, Object> payload = Map.of(
+                    "firstName", firstName,
+                    "lastName", lastName
+            );
+
+            String userEndpoint = String.format("%s/admin/realms/%s/users/%s", authServerUrl, realm, userId);
+
+            restClient.put()
+                    .uri(userEndpoint)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body(payload)
+                    .retrieve()
+                    .toBodilessEntity();
+            log.info("Successfully synced updated full name for user {} to Keycloak", userId);
+        } catch (Exception e) {
+            log.warn("Could not sync name to Keycloak for user {}: {}", userId, e.getMessage());
+        }
+    }
+
+    @Override
+    public Boolean isMfaEnabled(String userId) {
+        try {
+            String token = getServiceAccountToken();
+            String credsEndpoint = String.format("%s/admin/realms/%s/users/%s/credentials", authServerUrl, realm, userId);
+
+            List<Map<String, Object>> creds = restClient.get()
+                    .uri(credsEndpoint)
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<>() {});
+
+            if (creds == null || creds.isEmpty()) {
+                return Boolean.FALSE;
+            }
+
+            return creds.stream()
+                    .anyMatch(c -> "otp".equalsIgnoreCase((String) c.get("type")));
+        } catch (Exception e) {
+            log.warn("Could not check MFA status from Keycloak for user {}: {}", userId, e.getMessage());
+            return null;
+        }
+    }
+
     private record CachedToken(String token, Instant expiresAt) {}
 }
