@@ -17,6 +17,7 @@ import {
   ChevronRight,
   RefreshCw,
   User,
+  ChevronDown,
 } from 'lucide-react';
 
 export const ActivityPage: React.FC = () => {
@@ -26,6 +27,7 @@ export const ActivityPage: React.FC = () => {
   const [page, setPage] = useState<number>(0);
   const pageSize = 10;
   const [selectedTxId, setSelectedTxId] = useState<string | null>(null);
+  const [showTechnicalDetails, setShowTechnicalDetails] = useState<boolean>(false);
 
   const {
     data: pagedData,
@@ -64,7 +66,7 @@ export const ActivityPage: React.FC = () => {
       case 'HELD':
         return (
           <Badge variant="held" statusDot>
-            Held for Review
+            Held for review
           </Badge>
         );
       case 'FAILED':
@@ -76,11 +78,27 @@ export const ActivityPage: React.FC = () => {
       case 'REVERSED':
         return (
           <Badge variant="reversed" statusDot>
-            Reversed
+            Returned to you
           </Badge>
         );
       default:
         return <Badge variant="outline">{status}</Badge>;
+    }
+  };
+
+  const getTransactionLabel = (type: string, direction: string, counterpartyName?: string) => {
+    const isCredit = direction === 'CREDIT';
+    switch (type) {
+      case 'TOP_UP':
+        return 'Top-up';
+      case 'TRANSFER':
+        return isCredit ? 'Money received' : 'Money sent';
+      case 'MERCHANT_PAYMENT':
+        return isCredit ? 'Payment received' : (counterpartyName ? `Payment to ${counterpartyName}` : 'Payment to business');
+      case 'REFUND':
+        return 'Refund received';
+      default:
+        return type;
     }
   };
 
@@ -93,10 +111,10 @@ export const ActivityPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Activity &amp; Statements
+            Activity
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Complete immutable ledger history for all wallet credits, debits, top-ups, and P2P transfers.
+            A clear record of all your payments, top-ups, and refunds.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -117,7 +135,7 @@ export const ActivityPage: React.FC = () => {
         <CardHeader className="border-b border-border/60">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base">Ledger Entries</CardTitle>
+              <CardTitle className="text-base">Recent activity</CardTitle>
               <CardDescription>
                 Showing {transactions.length} of {pagedData?.totalElements ?? 0} transactions
               </CardDescription>
@@ -128,10 +146,10 @@ export const ActivityPage: React.FC = () => {
           {isError ? (
             <div className="p-6">
               <ErrorCard
-                title="Failed to load transaction history"
+                title="Failed to load activity"
                 message={
                   (error as ApiError)?.message ||
-                  'Could not retrieve ledger activity from the server.'
+                  'Could not retrieve activity from the server.'
                 }
                 correlationId={(error as ApiError)?.correlationId}
                 onRetry={() => refetch()}
@@ -140,14 +158,14 @@ export const ActivityPage: React.FC = () => {
           ) : isLoading ? (
             <div className="py-16 text-center text-muted-foreground text-sm space-y-2">
               <RefreshCw className="h-6 w-6 animate-spin mx-auto text-primary" />
-              <p>Loading transactions from double-entry ledger...</p>
+              <p>Loading activity...</p>
             </div>
           ) : transactions.length === 0 ? (
             <div className="py-12">
               <EmptyState
                 icon={Receipt}
-                title="No transaction history"
-                description="You haven't initiated any wallet top-ups or transfers yet. When money moves, every balanced journal entry will appear here."
+                title="No activity yet"
+                description="You haven't made any top-ups or transfers yet. When money moves, every record will appear here."
               />
             </div>
           ) : (
@@ -155,7 +173,7 @@ export const ActivityPage: React.FC = () => {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <th className="py-3 px-4">Type / Direction</th>
+                    <th className="py-3 px-4">Type</th>
                     <th className="py-3 px-4">Counterparty / Note</th>
                     <th className="py-3 px-4">Amount</th>
                     <th className="py-3 px-4">Status</th>
@@ -169,7 +187,10 @@ export const ActivityPage: React.FC = () => {
                     return (
                       <tr
                         key={tx.id}
-                        onClick={() => setSelectedTxId(tx.id)}
+                        onClick={() => {
+                          setSelectedTxId(tx.id);
+                          setShowTechnicalDetails(false);
+                        }}
                         className="hover:bg-surface-hover/50 cursor-pointer transition-colors"
                       >
                         <td className="py-3.5 px-4 font-medium text-foreground">
@@ -180,7 +201,6 @@ export const ActivityPage: React.FC = () => {
                                   ? 'bg-emerald-50 text-emerald-600'
                                   : 'bg-rose-50 text-rose-600'
                               }`}
-                              title={isCredit ? 'Money Received / Top-up' : 'Money Sent'}
                             >
                               {isCredit ? (
                                 <ArrowUp className="h-4 w-4 stroke-[2.5]" />
@@ -190,24 +210,13 @@ export const ActivityPage: React.FC = () => {
                             </div>
                             <div>
                               <span className="block font-semibold">
-                                {tx.type === 'MERCHANT_PAYMENT'
-                                  ? 'Merchant Payment'
-                                  : tx.type === 'REFUND'
-                                  ? 'Refund'
-                                  : tx.type === 'TOP_UP'
-                                  ? 'Wallet Top-up'
-                                  : tx.type === 'TRANSFER'
-                                  ? 'P2P Transfer'
-                                  : tx.type}
-                              </span>
-                              <span className="text-xs text-muted-foreground font-mono">
-                                {isCredit ? 'Credit (+)' : 'Debit (-)'}
+                                {getTransactionLabel(tx.type, tx.direction, tx.counterpartyName)}
                               </span>
                             </div>
                           </div>
                         </td>
                         <td className="py-3.5 px-4">
-                          {tx.counterpartyName ? (
+                          {tx.counterpartyName && tx.type !== 'MERCHANT_PAYMENT' ? (
                             <div>
                               <span className="font-medium text-foreground block">
                                 {tx.counterpartyName}
@@ -291,14 +300,19 @@ export const ActivityPage: React.FC = () => {
       {/* Transaction Detail Dialog */}
       <Dialog
         open={Boolean(selectedTxId)}
-        onOpenChange={(open) => !open && setSelectedTxId(null)}
-        title="Transaction Details"
-        description="Persisted double-entry ledger record and transaction state."
+        onOpenChange={(open) => {
+          if (!open) {
+            setSelectedTxId(null);
+            setShowTechnicalDetails(false);
+          }
+        }}
+        title="Payment details"
+        description="Detailed information about this payment."
       >
         {isDetailLoading || !detailData ? (
           <div className="py-8 text-center text-sm text-muted-foreground">
             <RefreshCw className="h-6 w-6 animate-spin mx-auto text-primary mb-2" />
-            Loading record...
+            Loading details...
           </div>
         ) : (
           <div className="space-y-4 text-xs">
@@ -311,9 +325,6 @@ export const ActivityPage: React.FC = () => {
               >
                 {detailData.direction === 'CREDIT' ? '+' : '-'} {formatINR(detailData.amountMinor)}
               </span>
-              <span className="text-[11px] text-muted-foreground font-mono">
-                {detailData.amountMinor.toLocaleString()} paise (minor units)
-              </span>
             </div>
 
             <div className="space-y-2 divide-y divide-border pt-1">
@@ -322,8 +333,10 @@ export const ActivityPage: React.FC = () => {
                 <span>{renderStatusBadge(detailData.status)}</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Transaction Type</span>
-                <span className="font-semibold text-foreground">{detailData.type}</span>
+                <span className="text-muted-foreground font-medium">Type</span>
+                <span className="font-semibold text-foreground">
+                  {getTransactionLabel(detailData.type, detailData.direction, detailData.counterpartyName)}
+                </span>
               </div>
               {detailData.counterpartyName && (
                 <div className="flex justify-between py-1.5">
@@ -336,36 +349,20 @@ export const ActivityPage: React.FC = () => {
               )}
               {detailData.reference && (
                 <div className="flex justify-between py-1.5">
-                  <span className="text-muted-foreground font-medium">Payment Note / Reference</span>
+                  <span className="text-muted-foreground font-medium">Reference</span>
                   <span className="text-foreground max-w-xs text-right break-words font-medium">
                     {detailData.reference}
                   </span>
                 </div>
               )}
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Transaction ID</span>
+                <span className="text-muted-foreground font-medium">Reference ID</span>
                 <span className="font-mono text-[11px] text-foreground select-all">
-                  {detailData.id}
+                  {detailData.reference || detailData.id.slice(0, 8)}
                 </span>
               </div>
-              {detailData.razorpayOrderId && (
-                <div className="flex justify-between py-1.5">
-                  <span className="text-muted-foreground font-medium">Razorpay Order ID</span>
-                  <span className="font-mono text-[11px] text-foreground select-all">
-                    {detailData.razorpayOrderId}
-                  </span>
-                </div>
-              )}
-              {detailData.razorpayPaymentId && (
-                <div className="flex justify-between py-1.5">
-                  <span className="text-muted-foreground font-medium">Razorpay Payment ID</span>
-                  <span className="font-mono text-[11px] text-foreground select-all">
-                    {detailData.razorpayPaymentId}
-                  </span>
-                </div>
-              )}
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Created At</span>
+                <span className="text-muted-foreground font-medium">Date</span>
                 <span className="text-foreground">
                   {new Date(detailData.createdAt).toLocaleString('en-IN', {
                     dateStyle: 'medium',
@@ -373,18 +370,41 @@ export const ActivityPage: React.FC = () => {
                   })}
                 </span>
               </div>
-              {detailData.updatedAt && (
-                <div className="flex justify-between py-1.5">
-                  <span className="text-muted-foreground font-medium">Updated At</span>
-                  <span className="text-foreground">
-                    {new Date(detailData.updatedAt).toLocaleString('en-IN', {
-                      dateStyle: 'medium',
-                      timeStyle: 'medium',
-                    })}
-                  </span>
-                </div>
-              )}
             </div>
+
+            {/* Collapsed Technical Details */}
+            {(detailData.id || detailData.razorpayOrderId || detailData.razorpayPaymentId) && (
+              <div className="pt-2 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setShowTechnicalDetails(!showTechnicalDetails)}
+                  className="flex items-center justify-between w-full text-muted-foreground hover:text-foreground text-[11px] py-1 font-medium"
+                >
+                  <span>More details</span>
+                  <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showTechnicalDetails ? 'rotate-180' : ''}`} />
+                </button>
+                {showTechnicalDetails && (
+                  <div className="mt-2 p-2.5 rounded-lg bg-surface space-y-1.5 text-[11px] font-mono text-muted-foreground">
+                    <div className="flex justify-between">
+                      <span>Internal ID:</span>
+                      <span className="text-foreground select-all">{detailData.id}</span>
+                    </div>
+                    {detailData.razorpayOrderId && (
+                      <div className="flex justify-between">
+                        <span>Gateway Order:</span>
+                        <span className="text-foreground select-all">{detailData.razorpayOrderId}</span>
+                      </div>
+                    )}
+                    {detailData.razorpayPaymentId && (
+                      <div className="flex justify-between">
+                        <span>Gateway Payment:</span>
+                        <span className="text-foreground select-all">{detailData.razorpayPaymentId}</span>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             <div className="pt-2 flex justify-end">
               <Button size="sm" variant="outline" onClick={() => setSelectedTxId(null)}>

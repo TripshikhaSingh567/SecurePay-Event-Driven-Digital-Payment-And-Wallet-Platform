@@ -287,7 +287,7 @@ describe('Transfer Error Message Mapping', () => {
     expect(getTransferErrorMessage({ code: 'AMOUNT_OUT_OF_RANGE' }).title).toBe('Amount Out of Range');
     expect(getTransferErrorMessage({ code: 'DAILY_LIMIT_EXCEEDED' }).title).toBe('Daily Limit Exceeded');
     expect(getTransferErrorMessage({ code: 'INSUFFICIENT_FUNDS' }).title).toBe('Insufficient Balance');
-    expect(getTransferErrorMessage({ code: 'BENEFICIARY_BLOCKED' }).title).toBe('Beneficiary Blocked');
+    expect(getTransferErrorMessage({ code: 'BENEFICIARY_BLOCKED' }).title).toBe('Recipient Blocked');
     expect(getTransferErrorMessage({ code: 'RATE_LIMITED' }).title).toBe('Too Many Requests');
     expect(getTransferErrorMessage({ code: 'NETWORK_ERROR' }).isNetworkError).toBe(true);
   });

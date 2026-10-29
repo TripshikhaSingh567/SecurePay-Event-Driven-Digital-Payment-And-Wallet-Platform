@@ -79,11 +79,11 @@ export const BeneficiariesPage: React.FC = () => {
       setAddError(null);
     },
     onError: (err: ApiError) => {
-      let friendlyMessage = err.message || 'Failed to add beneficiary.';
+      let friendlyMessage = err.message || 'Failed to add recipient.';
       if (err.code === 'RECIPIENT_NOT_AVAILABLE') {
         friendlyMessage = "We couldn't add this recipient. Check the email and try again.";
       } else if (err.status === 409 || err.code === 'DUPLICATE_BENEFICIARY') {
-        friendlyMessage = 'This beneficiary has already been added to your account.';
+        friendlyMessage = 'This recipient has already been added to your account.';
       } else if (err.status === 429 || err.code === 'RATE_LIMITED') {
         friendlyMessage = 'Too many requests. Please wait a moment before trying again.';
       } else if (err.code === 'NETWORK_ERROR') {
@@ -114,6 +114,9 @@ export const BeneficiariesPage: React.FC = () => {
     },
   });
 
+  const beneficiaries = pagedData?.content || [];
+  const totalPages = pagedData?.totalPages || 0;
+
   const handleTabChange = (tab: 'ACTIVE' | 'BLOCKED') => {
     setActiveTab(tab);
     setPage(0);
@@ -121,36 +124,28 @@ export const BeneficiariesPage: React.FC = () => {
 
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!emailInput.trim()) return;
     setAddError(null);
-    if (!emailInput.trim()) {
-      setAddError({ message: 'Recipient email address is required.' });
-      return;
-    }
     addMutation.mutate({
-      email: emailInput.trim(),
+      recipientEmail: emailInput.trim().toLowerCase(),
       nickname: nicknameInput.trim() || undefined,
     });
   };
 
   const handleSendMoney = (ben: BeneficiaryResponse) => {
-    navigate(`/app/transfer?beneficiaryId=${ben.id}`, {
-      state: { beneficiaryId: ben.id, beneficiary: ben },
-    });
+    navigate('/app/transfer', { state: { beneficiary: ben, beneficiaryId: ben.id } });
   };
-
-  const beneficiaries = pagedData?.content || [];
-  const totalPages = pagedData?.totalPages || 0;
 
   return (
     <div className="space-y-8 animate-in fade-in-50">
-      {/* Page Header */}
+      {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Beneficiaries Directory
+            Recipients
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Manage saved recipients for instant zero-loss peer-to-peer wallet transfers.
+            Save and manage recipients to send money quickly.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -173,7 +168,7 @@ export const BeneficiariesPage: React.FC = () => {
             }}
           >
             <UserPlus className="h-3.5 w-3.5 mr-1.5" />
-            Add Beneficiary
+            Add recipient
           </Button>
         </div>
       </div>
@@ -189,7 +184,7 @@ export const BeneficiariesPage: React.FC = () => {
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Active Recipients
+          Active recipients
         </button>
         <button
           type="button"
@@ -200,7 +195,7 @@ export const BeneficiariesPage: React.FC = () => {
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Blocked Recipients
+          Blocked recipients
         </button>
       </div>
 
@@ -210,7 +205,7 @@ export const BeneficiariesPage: React.FC = () => {
           <div className="flex items-center justify-between">
             <div>
               <CardTitle className="text-base">
-                {activeTab === 'ACTIVE' ? 'Active Beneficiaries' : 'Blocked Beneficiaries'}
+                {activeTab === 'ACTIVE' ? 'Active recipients' : 'Blocked recipients'}
               </CardTitle>
               <CardDescription>
                 Showing {beneficiaries.length} of {pagedData?.totalElements ?? 0} saved accounts
@@ -223,10 +218,10 @@ export const BeneficiariesPage: React.FC = () => {
           {isError ? (
             <div className="p-6">
               <ErrorCard
-                title="Failed to load beneficiaries"
+                title="Failed to load recipients"
                 message={
                   (error as ApiError)?.message ||
-                  'Could not retrieve your saved beneficiaries from the server.'
+                  'Could not retrieve your saved recipients from the server.'
                 }
                 correlationId={(error as ApiError)?.correlationId}
                 onRetry={() => refetch()}
@@ -245,13 +240,13 @@ export const BeneficiariesPage: React.FC = () => {
                 icon={Users}
                 title={
                   activeTab === 'ACTIVE'
-                    ? 'No active beneficiaries'
-                    : 'No blocked beneficiaries'
+                    ? 'No active recipients'
+                    : 'No blocked recipients'
                 }
                 description={
                   activeTab === 'ACTIVE'
-                    ? "You haven't added any active recipients yet. Click 'Add Beneficiary' above to save an account by email."
-                    : 'You do not have any blocked recipients in your account.'
+                    ? "You haven't added any recipients yet. Click 'Add recipient' above to save someone by email."
+                    : 'You do not have any blocked recipients.'
                 }
                 action={
                   activeTab === 'ACTIVE' ? (
@@ -265,7 +260,7 @@ export const BeneficiariesPage: React.FC = () => {
                       }}
                     >
                       <UserPlus className="h-3.5 w-3.5 mr-1.5" />
-                      Add Recipient
+                      Add recipient
                     </Button>
                   ) : undefined
                 }
@@ -277,9 +272,9 @@ export const BeneficiariesPage: React.FC = () => {
                 <thead>
                   <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                     <th className="py-3 px-4">Recipient</th>
-                    <th className="py-3 px-4">Masked Email</th>
+                    <th className="py-3 px-4">Email</th>
                     <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Added Date</th>
+                    <th className="py-3 px-4">Added on</th>
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -409,15 +404,15 @@ export const BeneficiariesPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Add Beneficiary Dialog */}
+      {/* Add Recipient Dialog */}
       <Dialog
         open={isAddOpen}
         onOpenChange={(open) => {
           setIsAddOpen(open);
           if (!open) setAddError(null);
         }}
-        title="Add New Beneficiary"
-        description="Enter the recipient's registered email address. For privacy protection, we only verify account existence upon submission."
+        title="Add a recipient"
+        description="Enter the recipient's registered email address."
       >
         <form onSubmit={handleAddSubmit} className="space-y-4">
           {addError && (
@@ -428,7 +423,7 @@ export const BeneficiariesPage: React.FC = () => {
               </div>
               {addError.correlationId && (
                 <p className="font-mono text-[11px] text-muted-foreground pl-5">
-                  Correlation ID: {addError.correlationId}
+                  Reference ID: {addError.correlationId}
                 </p>
               )}
             </div>
@@ -436,7 +431,7 @@ export const BeneficiariesPage: React.FC = () => {
 
           <div className="space-y-1.5">
             <label htmlFor="ben-email" className="text-xs font-semibold text-foreground">
-              Recipient Email Address <span className="text-destructive">*</span>
+              Recipient email address <span className="text-destructive">*</span>
             </label>
             <div className="relative">
               <Mail className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -444,7 +439,7 @@ export const BeneficiariesPage: React.FC = () => {
                 id="ben-email"
                 type="email"
                 required
-                placeholder="customer@example.com"
+                placeholder="recipient@example.com"
                 value={emailInput}
                 onChange={(e) => setEmailInput(e.target.value)}
                 className="pl-9"
@@ -462,7 +457,7 @@ export const BeneficiariesPage: React.FC = () => {
                 id="ben-nickname"
                 type="text"
                 maxLength={100}
-                placeholder="e.g. Alice College Roommate"
+                placeholder="e.g. Maya Sharma"
                 value={nicknameInput}
                 onChange={(e) => setNicknameInput(e.target.value)}
                 className="pl-9"
@@ -486,31 +481,31 @@ export const BeneficiariesPage: React.FC = () => {
                   Verifying...
                 </>
               ) : (
-                'Add Beneficiary'
+                'Add recipient'
               )}
             </Button>
           </div>
         </form>
       </Dialog>
 
-      {/* Beneficiary Details Dialog */}
+      {/* Recipient Details Dialog */}
       <Dialog
         open={isDetailOpen}
         onOpenChange={setIsDetailOpen}
-        title="Beneficiary Details"
-        description="Public recipient information stored for peer-to-peer transfers."
+        title="Recipient details"
+        description="Information for your saved recipient."
       >
         {selectedBen && (
           <div className="space-y-4">
             <div className="p-4 rounded-xl bg-surface border border-border space-y-3">
               <div>
-                <span className="text-xs text-muted-foreground block font-medium">Full Legal Name</span>
+                <span className="text-xs text-muted-foreground block font-medium">Name</span>
                 <span className="font-semibold text-foreground text-sm block mt-0.5">
                   {selectedBen.fullName}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-muted-foreground block font-medium">Masked Email</span>
+                <span className="text-xs text-muted-foreground block font-medium">Email</span>
                 <span className="font-mono text-foreground text-sm block mt-0.5">
                   {selectedBen.maskedEmail}
                 </span>
@@ -524,7 +519,7 @@ export const BeneficiariesPage: React.FC = () => {
                 </div>
               )}
               <div>
-                <span className="text-xs text-muted-foreground block font-medium">Account Status</span>
+                <span className="text-xs text-muted-foreground block font-medium">Status</span>
                 <div className="mt-1">
                   {selectedBen.status === 'ACTIVE' ? (
                     <Badge variant="successful" statusDot>
@@ -555,7 +550,7 @@ export const BeneficiariesPage: React.FC = () => {
                   }}
                 >
                   <Send className="mr-1.5 h-3.5 w-3.5" />
-                  Send Money
+                  Send money
                 </Button>
               )}
             </div>
@@ -563,12 +558,12 @@ export const BeneficiariesPage: React.FC = () => {
         )}
       </Dialog>
 
-      {/* Block Beneficiary Confirmation Dialog */}
+      {/* Block Recipient Confirmation Dialog */}
       <Dialog
         open={Boolean(blockTarget)}
         onOpenChange={(open) => !open && setBlockTarget(null)}
-        title="Block Beneficiary"
-        description="Are you sure you want to block this beneficiary?"
+        title="Block recipient"
+        description="Are you sure you want to block this recipient?"
       >
         {blockTarget && (
           <div className="space-y-4">
@@ -589,24 +584,24 @@ export const BeneficiariesPage: React.FC = () => {
                 onClick={() => blockMutation.mutate(blockTarget.id)}
                 disabled={blockMutation.isPending}
               >
-                {blockMutation.isPending ? 'Blocking...' : 'Confirm Block'}
+                {blockMutation.isPending ? 'Blocking...' : 'Block recipient'}
               </Button>
             </div>
           </div>
         )}
       </Dialog>
 
-      {/* Unblock Beneficiary Confirmation Dialog */}
+      {/* Unblock Recipient Confirmation Dialog */}
       <Dialog
         open={Boolean(unblockTarget)}
         onOpenChange={(open) => !open && setUnblockTarget(null)}
-        title="Unblock Beneficiary"
-        description="Restore recipient to active status."
+        title="Unblock recipient"
+        description="Allow this recipient to receive payments again."
       >
         {unblockTarget && (
           <div className="space-y-4">
             <p className="text-sm text-muted-foreground leading-relaxed">
-              Are you sure you want to unblock <strong className="text-foreground">{unblockTarget.fullName}</strong>? This recipient will immediately become available again for wallet transfers.
+              Are you sure you want to unblock <strong className="text-foreground">{unblockTarget.fullName}</strong>? This recipient will become available again for transfers.
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <Button
@@ -621,7 +616,7 @@ export const BeneficiariesPage: React.FC = () => {
                 onClick={() => unblockMutation.mutate(unblockTarget.id)}
                 disabled={unblockMutation.isPending}
               >
-                {unblockMutation.isPending ? 'Unblocking...' : 'Confirm Unblock'}
+                {unblockMutation.isPending ? 'Unblocking...' : 'Unblock recipient'}
               </Button>
             </div>
           </div>

@@ -107,18 +107,19 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ baseRoute })
         }
       }
     },
-    [baseRoute, markAsReadMutation, navigate]
+    [baseRoute, navigate, markAsReadMutation]
   );
 
-  const notifications = notificationsData?.content ?? [];
+  const notifications = notificationsData?.content || [];
 
   return (
     <div className="relative" ref={dropdownRef}>
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
-        className="relative p-2 rounded-xl text-muted-foreground hover:bg-surface hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-colors"
-        aria-label={`Notifications (${unreadCount} unread)`}
+        onClick={() => setOpen(!open)}
+        className="relative p-2 rounded-xl text-muted-foreground hover:bg-surface hover:text-foreground transition-colors focus:outline-none focus:ring-2 focus:ring-ring"
+        aria-label="View notifications"
+        aria-expanded={open}
       >
         <Bell className="h-5 w-5" />
         {unreadCount > 0 && (
@@ -131,21 +132,22 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ baseRoute })
       {open && (
         <div className="absolute right-0 mt-2 w-80 sm:w-96 rounded-2xl border border-border bg-card shadow-elevated z-50 overflow-hidden animate-in fade-in-0 zoom-in-95">
           {/* Header */}
-          <div className="p-3.5 border-b border-border/80 flex items-center justify-between bg-surface/50">
+          <div className="h-12 px-4 border-b border-border/80 flex items-center justify-between bg-surface/50">
             <div className="flex items-center gap-2">
-              <span className="text-sm font-semibold text-foreground">Notifications</span>
+              <span className="text-xs font-semibold text-foreground">Notifications</span>
               {unreadCount > 0 && (
-                <span className="px-2 py-0.5 rounded-full text-[11px] font-medium bg-primary-subtle text-primary">
+                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-primary-subtle text-primary">
                   {unreadCount} unread
                 </span>
               )}
             </div>
+
             {unreadCount > 0 && (
               <button
                 type="button"
                 onClick={() => markAllAsReadMutation.mutate()}
                 disabled={markAllAsReadMutation.isPending}
-                className="flex items-center gap-1 text-xs text-primary hover:text-primary-hover font-medium transition-colors disabled:opacity-50"
+                className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 transition-colors"
               >
                 <CheckCheck className="h-3.5 w-3.5" />
                 <span>Mark all read</span>
@@ -166,7 +168,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ baseRoute })
                 </div>
                 <p className="text-xs font-semibold text-foreground">No notifications yet</p>
                 <p className="text-[11px] text-muted-foreground mt-1 max-w-[220px] mx-auto leading-relaxed">
-                  Real-time transfer updates, top-ups, and security alerts will appear here.
+                  Updates on your payments, transfers, and account security will appear here.
                 </p>
               </div>
             ) : (
@@ -195,7 +197,7 @@ export const NotificationBell: React.FC<NotificationBellProps> = ({ baseRoute })
                     </p>
                     {notif.relatedTransactionId && (
                       <span className="inline-flex items-center gap-1 text-[10px] font-medium text-primary mt-1">
-                        View transaction <ExternalLink className="h-2.5 w-2.5" />
+                        View details <ExternalLink className="h-2.5 w-2.5" />
                       </span>
                     )}
                   </div>

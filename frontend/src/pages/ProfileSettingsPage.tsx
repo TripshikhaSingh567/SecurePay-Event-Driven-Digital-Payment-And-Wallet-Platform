@@ -18,7 +18,6 @@ import {
   History,
   CheckCircle2,
   AlertTriangle,
-  HelpCircle,
 } from 'lucide-react';
 
 export const ProfileSettingsPage: React.FC = () => {
@@ -94,15 +93,39 @@ export const ProfileSettingsPage: React.FC = () => {
 
   const isNameChanged = profile?.fullName ? fullName.trim() !== profile.fullName : false;
 
+  const formatActivityEvent = (eventType: string) => {
+    switch (eventType) {
+      case 'REGISTRATION':
+        return 'Account created';
+      case 'PROFILE_UPDATE':
+        return 'Profile updated';
+      case 'PASSWORD_UPDATE':
+        return 'Password changed';
+      case 'MFA_UPDATE':
+        return 'Two-step sign-in updated';
+      default:
+        return eventType
+          .split('_')
+          .map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase())
+          .join(' ');
+    }
+  };
+
+  const getAccountTypeLabel = (type?: string) => {
+    if (type === 'MERCHANT') return 'Business account';
+    if (type === 'ADMIN') return 'Administrator';
+    return 'Personal account';
+  };
+
   return (
     <div className="space-y-8 max-w-4xl">
       {/* Header */}
       <div>
         <h1 className="text-2xl font-bold tracking-tight text-foreground">
-          Profile & Security Settings
+          Settings
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage your personal details, verify account type, and review security settings.
+          Manage your profile and account security.
         </p>
       </div>
 
@@ -124,7 +147,7 @@ export const ProfileSettingsPage: React.FC = () => {
             <div>
               <CardTitle>Personal Information</CardTitle>
               <CardDescription>
-                Your public identity and contact information.
+                Your name and email address.
               </CardDescription>
             </div>
           </div>
@@ -180,31 +203,28 @@ export const ProfileSettingsPage: React.FC = () => {
                     {profile?.email || '—'}
                   </div>
                   <p className="text-[11px] text-muted-foreground mt-1">
-                    Managed by Keycloak SSO. Email change is <em>Planned</em>.
+                    Your verified sign-in email.
                   </p>
                 </div>
 
                 {/* Account Type & Status */}
                 <div>
                   <span className="block text-xs font-semibold text-foreground mb-1">
-                    Account Classification
+                    Account Type
                   </span>
                   <div className="p-2.5 rounded-xl bg-surface border border-border flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <Badge variant="default" className="text-xs">
-                        {profile?.accountType || 'CUSTOMER'}
+                        {getAccountTypeLabel(profile?.accountType)}
                       </Badge>
                       <Badge variant="successful" className="text-xs">
-                        ACTIVE
+                        Active
                       </Badge>
                     </div>
                     <span className="text-[11px] text-muted-foreground">
                       Member since {profile?.createdAt ? formatDateTime(profile.createdAt).split(',')[0] : '—'}
                     </span>
                   </div>
-                  <p className="text-[11px] text-muted-foreground mt-1">
-                    Classification determines ledger features and available portal routes.
-                  </p>
                 </div>
               </div>
             </>
@@ -212,7 +232,7 @@ export const ProfileSettingsPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Security & Multi-Factor Authentication Card */}
+      {/* Account Security Card */}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
@@ -220,9 +240,9 @@ export const ProfileSettingsPage: React.FC = () => {
               <Shield className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle>Account Security & Multi-Factor Auth</CardTitle>
+              <CardTitle>Account security</CardTitle>
               <CardDescription>
-                Two-factor authentication status and security credentials.
+                Two-step sign-in and security credentials.
               </CardDescription>
             </div>
           </div>
@@ -237,28 +257,22 @@ export const ProfileSettingsPage: React.FC = () => {
               <div>
                 <div className="flex items-center gap-2">
                   <h4 className="text-sm font-semibold text-foreground">
-                    TOTP Authenticator App (MFA)
+                    Two-step sign-in
                   </h4>
                   {profile?.mfaEnabled === true ? (
                     <Badge variant="successful" className="flex items-center gap-1 text-[11px]">
-                      <CheckCircle2 className="h-3 w-3" /> Enabled
-                    </Badge>
-                  ) : profile?.mfaEnabled === false ? (
-                    <Badge variant="held" className="flex items-center gap-1 text-[11px]">
-                      <AlertTriangle className="h-3 w-3" /> Not enabled
+                      <CheckCircle2 className="h-3 w-3" /> Two-step sign-in is on
                     </Badge>
                   ) : (
-                    <Badge variant="secondary" className="flex items-center gap-1 text-[11px]">
-                      <HelpCircle className="h-3 w-3" /> Unknown
+                    <Badge variant="held" className="flex items-center gap-1 text-[11px]">
+                      <AlertTriangle className="h-3 w-3" /> Not set up yet
                     </Badge>
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-xl">
                   {profile?.mfaEnabled === true
-                    ? 'Your account is secured with time-based one-time password (TOTP) two-factor verification.'
-                    : profile?.mfaEnabled === false
-                    ? 'Two-factor authentication is required for browser login. Register or manage your TOTP authenticator app (Google Authenticator, Microsoft Authenticator, etc.) in the Keycloak console.'
-                    : 'MFA status is currently unavailable from Keycloak. You can inspect or manage your security credentials in the Keycloak console.'}
+                    ? 'Your account is secured with a verification code from your authenticator app.'
+                    : 'Add a verification code from your authenticator app for extra security when signing in.'}
                 </p>
               </div>
             </div>
@@ -270,7 +284,7 @@ export const ProfileSettingsPage: React.FC = () => {
               className="shrink-0"
             >
               <Button variant="outline" size="sm" className="flex items-center gap-1.5 w-full sm:w-auto">
-                <span>{profile?.mfaEnabled === true ? 'Manage Authenticator' : 'Set up Authenticator'}</span>
+                <span>Manage in security settings</span>
                 <ExternalLink className="h-3.5 w-3.5" />
               </Button>
             </a>
@@ -278,7 +292,7 @@ export const ProfileSettingsPage: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Recent Security Activity Card */}
+      {/* Recent Account Activity Card */}
       <Card>
         <CardHeader>
           <div className="flex items-center gap-3">
@@ -286,9 +300,9 @@ export const ProfileSettingsPage: React.FC = () => {
               <History className="h-5 w-5" />
             </div>
             <div>
-              <CardTitle>Recent Security Activity</CardTitle>
+              <CardTitle>Recent account activity</CardTitle>
               <CardDescription>
-                Auditable log of account events such as registration and profile updates.
+                A record of recent activity on your account.
               </CardDescription>
             </div>
           </div>
@@ -297,7 +311,7 @@ export const ProfileSettingsPage: React.FC = () => {
         <CardContent>
           {isActivityError && (
             <ErrorCard
-              title="Failed to load security activity"
+              title="Failed to load account activity"
               message={activityError instanceof Error ? activityError.message : 'Unknown error'}
               onRetry={() => refetchActivity()}
             />
@@ -321,8 +335,8 @@ export const ProfileSettingsPage: React.FC = () => {
               return (
                 <EmptyState
                   icon={Shield}
-                  title="No security activity recorded"
-                  description="Account lifecycle events (such as registration and profile updates) will appear here."
+                  title="No account activity recorded"
+                  description="Account events such as sign-ins and profile updates will appear here."
                 />
               );
             }
@@ -333,8 +347,8 @@ export const ProfileSettingsPage: React.FC = () => {
                   <table className="w-full text-left text-xs">
                     <thead className="bg-surface/70 border-b border-border text-muted-foreground font-semibold">
                       <tr>
-                        <th className="py-3 px-4">Event</th>
-                        <th className="py-3 px-4">Outcome</th>
+                        <th className="py-3 px-4">Action</th>
+                        <th className="py-3 px-4">Result</th>
                         {hasAnyIp && <th className="py-3 px-4">IP Address</th>}
                         <th className="py-3 px-4 text-right">Time</th>
                       </tr>
@@ -343,14 +357,14 @@ export const ProfileSettingsPage: React.FC = () => {
                       {activities.map((act) => (
                         <tr key={act.id} className="hover:bg-surface/30 transition-colors">
                           <td className="py-3 px-4 font-medium text-foreground">
-                            {act.eventType}
+                            {formatActivityEvent(act.eventType)}
                           </td>
                           <td className="py-3 px-4">
                             <Badge
                               variant={act.outcome === 'SUCCESS' ? 'successful' : 'failed'}
                               className="text-[10px] px-1.5 py-0"
                             >
-                              {act.outcome}
+                              {act.outcome === 'SUCCESS' ? 'Success' : 'Failed'}
                             </Badge>
                           </td>
                           {hasAnyIp && (

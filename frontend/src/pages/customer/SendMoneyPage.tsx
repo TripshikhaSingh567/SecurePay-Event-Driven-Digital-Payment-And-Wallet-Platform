@@ -60,7 +60,7 @@ export const SendMoneyPage: React.FC = () => {
     () => (stateLocation?.beneficiary?.status === 'ACTIVE' ? stateLocation.beneficiary : null)
   );
 
-  // Flow steps: 1 = Choose Beneficiary, 2 = Enter Amount & Note, 3 = Review & Submit, 4 = Result
+  // Flow steps: 1 = Choose Recipient, 2 = Enter Amount & Note, 3 = Review & Submit, 4 = Result
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3 | 4>(
     () => (stateLocation?.beneficiary?.status === 'ACTIVE' || Boolean(preselectedQueryId) ? 2 : 1)
   );
@@ -100,7 +100,7 @@ export const SendMoneyPage: React.FC = () => {
     retry: 2,
   });
 
-  // Fetch Active Beneficiaries
+  // Fetch Active Recipients
   const { data: beneficiariesData, isLoading: isBenLoading } = useQuery({
     queryKey: ['activeBeneficiaries'],
     queryFn: () => beneficiaryApi.getBeneficiaries('ACTIVE', 0, 50, 'createdAt,desc'),
@@ -112,7 +112,7 @@ export const SendMoneyPage: React.FC = () => {
     return beneficiariesData?.content || [];
   }, [beneficiariesData]);
 
-  // Derived selected beneficiary
+  // Derived selected recipient
   const selectedBeneficiary = useMemo(() => {
     if (manualSelectedBen && manualSelectedBen.status === 'ACTIVE') {
       return manualSelectedBen;
@@ -135,7 +135,7 @@ export const SendMoneyPage: React.FC = () => {
     setCurrentStep(2);
   };
 
-  const handleProceedToReview = (e: React.FormEvent) => {
+  const handleReviewClick = (e: React.FormEvent) => {
     e.preventDefault();
     setAmountError(null);
     setTransferError(null);
@@ -166,7 +166,7 @@ export const SendMoneyPage: React.FC = () => {
     setIsConfirmDialogOpen(false);
     setIsSubmitting(true);
     setTransferError(null);
-    setSubmittingPhase('Initiating transfer and hold saga...');
+    setSubmittingPhase('Sending transfer...');
 
     const currentParams: TransferAttemptParams = {
       beneficiaryId: selectedBeneficiary.id,
@@ -183,7 +183,7 @@ export const SendMoneyPage: React.FC = () => {
         idempotencyKey
       );
 
-      setSubmittingPhase('Processing via Kafka saga and fraud engine...');
+      setSubmittingPhase('Processing transfer...');
 
       // Poll transaction status every 1.5s for up to 20s until non-PENDING
       const pollResult = await pollTransactionStatus<TransactionDetailResponse>(
@@ -259,17 +259,17 @@ export const SendMoneyPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Send Money (P2P Transfer)
+            Send money
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Zero-loss instant transfer to saved beneficiaries with automated fraud protection.
+            Send money to your saved recipients.
           </p>
         </div>
         {/* Wallet Balance Chip */}
         <div className="flex items-center gap-2 p-2 px-3 rounded-xl bg-surface border border-border shrink-0">
           <Wallet className="h-4 w-4 text-primary" />
           <div className="text-xs">
-            <span className="text-muted-foreground block font-medium">Available Balance</span>
+            <span className="text-muted-foreground block font-medium">Available balance</span>
             <span className="font-bold text-foreground tabular-nums">
               {isWalletLoading ? '...' : formatINR(walletSummary?.balanceMinor ?? 0)}
             </span>
@@ -328,11 +328,8 @@ export const SendMoneyPage: React.FC = () => {
         <Card className="border-border p-8 text-center space-y-4">
           <RefreshCw className="h-8 w-8 animate-spin mx-auto text-primary" />
           <div>
-            <h3 className="text-base font-semibold text-foreground">Transfer in Progress</h3>
+            <h3 className="text-base font-semibold text-foreground">Transfer in progress</h3>
             <p className="text-xs text-muted-foreground mt-1">{submittingPhase}</p>
-          </div>
-          <div className="max-w-xs mx-auto text-[11px] text-muted-foreground font-mono bg-surface p-2 rounded-lg border border-border">
-            Auditing double-entry escrow invariant...
           </div>
         </Card>
       )}
@@ -354,7 +351,7 @@ export const SendMoneyPage: React.FC = () => {
               </p>
               {transferError.correlationId && (
                 <p className="text-[11px] font-mono text-muted-foreground pt-1">
-                  Correlation ID: {transferError.correlationId}
+                  Reference ID: {transferError.correlationId}
                 </p>
               )}
             </div>
@@ -368,20 +365,20 @@ export const SendMoneyPage: React.FC = () => {
                 disabled={isSubmitting || isMaintenanceActive}
               >
                 <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-                Retry Attempt (Reusing Idempotency Key)
+                Retry transfer
               </Button>
             </div>
           )}
         </div>
       )}
 
-      {/* STEP 1: Choose Active Beneficiary */}
+      {/* STEP 1: Choose Active Recipient */}
       {currentStep === 1 && !isSubmitting && (
         <Card className="border-border">
           <CardHeader>
-            <CardTitle className="text-base">Select a Recipient</CardTitle>
+            <CardTitle className="text-base">Select a recipient</CardTitle>
             <CardDescription>
-              Choose an active beneficiary from your saved directory to send money to.
+              Choose a recipient from your saved list to send money to.
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -394,19 +391,19 @@ export const SendMoneyPage: React.FC = () => {
             ) : activeBeneficiaries.length === 0 ? (
               <EmptyState
                 icon={Users}
-                title="No active beneficiaries found"
-                description="You must add and save a recipient before you can send money."
+                title="No recipients found"
+                description="You don't have any saved recipients yet. Add a recipient to start sending money."
                 action={
                   <Link to="/app/beneficiaries">
                     <Button size="sm">
-                      <User className="h-3.5 w-3.5 mr-1.5" />
-                      Go to Beneficiaries Directory
+                      <Users className="h-3.5 w-3.5 mr-1.5" />
+                      Add a recipient
                     </Button>
                   </Link>
                 }
               />
             ) : (
-              <div className="divide-y divide-border border border-border rounded-xl overflow-hidden max-h-96 overflow-y-auto">
+              <div className="divide-y divide-border rounded-xl border border-border overflow-hidden">
                 {activeBeneficiaries.map((ben) => {
                   const isSelected = selectedBeneficiary?.id === ben.id;
                   return (
@@ -415,13 +412,13 @@ export const SendMoneyPage: React.FC = () => {
                       onClick={() => handleSelectBeneficiary(ben)}
                       className={`p-3.5 flex items-center justify-between cursor-pointer transition-colors ${
                         isSelected
-                          ? 'bg-primary/10 border-l-4 border-l-primary'
-                          : 'hover:bg-surface-hover/60'
+                          ? 'bg-primary/5 text-primary'
+                          : 'hover:bg-surface text-foreground'
                       }`}
                     >
                       <div className="flex items-center gap-3">
-                        <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
-                          {ben.fullName?.charAt(0) || 'U'}
+                        <div className="h-9 w-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm">
+                          {ben.fullName?.charAt(0) || <User className="h-4 w-4" />}
                         </div>
                         <div>
                           <div className="flex items-center gap-2">
@@ -429,17 +426,17 @@ export const SendMoneyPage: React.FC = () => {
                               {ben.fullName}
                             </span>
                             {ben.nickname && (
-                              <span className="text-xs text-muted-foreground font-normal">
-                                ({ben.nickname})
+                              <span className="text-[11px] text-muted-foreground px-1.5 py-0.2 rounded bg-surface border border-border">
+                                {ben.nickname}
                               </span>
                             )}
                           </div>
-                          <span className="font-mono text-xs text-muted-foreground block">
+                          <span className="text-xs text-muted-foreground font-mono">
                             {ben.maskedEmail}
                           </span>
                         </div>
                       </div>
-                      <Button size="sm" variant={isSelected ? 'default' : 'ghost'}>
+                      <Button size="sm" variant={isSelected ? 'default' : 'outline'}>
                         Select
                         <ArrowRight className="h-3.5 w-3.5 ml-1" />
                       </Button>
@@ -456,45 +453,38 @@ export const SendMoneyPage: React.FC = () => {
       {currentStep === 2 && !isSubmitting && (
         <Card className="border-border">
           <CardHeader>
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base">Enter Amount &amp; Note</CardTitle>
-                <CardDescription>
-                  Specify the transfer amount in Indian Rupees (INR).
-                </CardDescription>
-              </div>
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={() => setCurrentStep(1)}
-              >
-                <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-                Change Recipient
-              </Button>
-            </div>
+            <CardTitle className="text-base">Enter amount</CardTitle>
+            <CardDescription>
+              Specify how much you want to transfer.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleProceedToReview} className="space-y-5">
-              {/* Recipient summary card */}
+            <form onSubmit={handleReviewClick} className="space-y-5">
+              {/* Recipient summary chip */}
               {selectedBeneficiary && (
-                <div className="p-3.5 rounded-xl bg-surface border border-border flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="h-8 w-8 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
+                <div className="flex items-center justify-between p-3 rounded-xl bg-surface border border-border text-xs">
+                  <div className="flex items-center gap-2.5">
+                    <div className="h-7 w-7 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-xs">
                       {selectedBeneficiary.fullName?.charAt(0) || 'U'}
                     </div>
                     <div>
-                      <span className="text-xs text-muted-foreground block font-medium">Paying To</span>
-                      <span className="font-semibold text-sm text-foreground">
+                      <span className="font-semibold text-foreground block">
                         {selectedBeneficiary.fullName}
                       </span>
-                      <span className="text-xs font-mono text-muted-foreground ml-2">
+                      <span className="text-muted-foreground font-mono">
                         ({selectedBeneficiary.maskedEmail})
                       </span>
                     </div>
                   </div>
-                  <Badge variant="successful" statusDot>
-                    Verified
-                  </Badge>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="ghost"
+                    className="text-xs"
+                    onClick={() => setCurrentStep(1)}
+                  >
+                    Change
+                  </Button>
                 </div>
               )}
 
@@ -530,13 +520,9 @@ export const SendMoneyPage: React.FC = () => {
                     <AlertCircle className="h-3.5 w-3.5 shrink-0" />
                     {amountError}
                   </p>
-                ) : parsedAmount?.valid ? (
-                  <p className="text-xs text-emerald-600 font-medium mt-1">
-                    Equivalent to {parsedAmount.paise.toLocaleString()} paise (strict integer minor units)
-                  </p>
                 ) : (
                   <p className="text-[11px] text-muted-foreground">
-                    Maximum 2 decimal places. Strict integer conversion enforced.
+                    Min ₹10 · Max ₹50,000
                   </p>
                 )}
               </div>
@@ -555,7 +541,7 @@ export const SendMoneyPage: React.FC = () => {
                   id="transfer-note"
                   type="text"
                   maxLength={140}
-                  placeholder="e.g. Lunch split or project reimbursement"
+                  placeholder="e.g. Lunch split or reimbursement"
                   value={noteInput}
                   onChange={(e) => setNoteInput(e.target.value)}
                 />
@@ -584,7 +570,7 @@ export const SendMoneyPage: React.FC = () => {
       {currentStep === 3 && !isSubmitting && (
         <Card className="border-border">
           <CardHeader>
-            <CardTitle className="text-base">Review Transfer Details</CardTitle>
+            <CardTitle className="text-base">Review transfer details</CardTitle>
             <CardDescription>
               Double check the recipient and amount before confirming your transfer.
             </CardDescription>
@@ -604,26 +590,23 @@ export const SendMoneyPage: React.FC = () => {
               </div>
 
               <div className="flex items-center justify-between pb-2 border-b border-border">
-                <span className="text-muted-foreground text-xs font-medium">Transfer Amount</span>
+                <span className="text-muted-foreground text-xs font-medium">Transfer amount</span>
                 <div className="text-right">
                   <span className="font-extrabold text-lg text-foreground tabular-nums">
                     {formatINR(parsedAmount?.paise ?? 0)}
-                  </span>
-                  <span className="text-[11px] text-muted-foreground block font-mono">
-                    {(parsedAmount?.paise ?? 0).toLocaleString()} paise
                   </span>
                 </div>
               </div>
 
               <div className="flex items-center justify-between pb-2 border-b border-border">
-                <span className="text-muted-foreground text-xs font-medium">Payment Note</span>
+                <span className="text-muted-foreground text-xs font-medium">Payment note</span>
                 <span className="text-foreground text-xs font-medium italic">
                   {noteInput.trim() ? `"${noteInput.trim()}"` : 'None'}
                 </span>
               </div>
 
               <div className="flex items-center justify-between pt-1">
-                <span className="text-muted-foreground text-xs font-medium">Remaining Balance</span>
+                <span className="text-muted-foreground text-xs font-medium">Remaining balance</span>
                 <span className="text-foreground font-semibold tabular-nums text-xs">
                   {formatINR(
                     Math.max(0, (walletSummary?.balanceMinor ?? 0) - (parsedAmount?.paise ?? 0))
@@ -647,7 +630,7 @@ export const SendMoneyPage: React.FC = () => {
                 disabled={isMaintenanceActive}
               >
                 <Send className="h-3.5 w-3.5 mr-1.5" />
-                Confirm &amp; Send Money
+                Send money
               </Button>
             </div>
           </CardContent>
@@ -659,7 +642,7 @@ export const SendMoneyPage: React.FC = () => {
         open={isConfirmDialogOpen}
         onOpenChange={setIsConfirmDialogOpen}
         title="Confirm Transfer"
-        description="Please confirm that you want to execute this money transfer."
+        description="Please confirm that you want to send this transfer."
       >
         <div className="space-y-4">
           <p className="text-sm text-muted-foreground leading-relaxed">
@@ -668,12 +651,8 @@ export const SendMoneyPage: React.FC = () => {
             <strong className="text-foreground">{selectedBeneficiary?.fullName}</strong>.
           </p>
           <div className="p-3 rounded-xl bg-surface border border-border text-xs text-muted-foreground space-y-1">
-            <p>
-              • Funds will be debited from your wallet immediately into escrow hold.
-            </p>
-            <p>
-              • Low-risk transfers are completed in real time. If flagged for review, funds remain held until administrator approval.
-            </p>
+            <p>• Transfers to your recipients are usually completed in seconds.</p>
+            <p>• Transfers requiring a security check are held for a quick review.</p>
           </div>
           <div className="flex items-center justify-end gap-2 pt-2">
             <Button
@@ -688,7 +667,7 @@ export const SendMoneyPage: React.FC = () => {
               onClick={handleExecuteTransfer}
               disabled={isSubmitting || isMaintenanceActive}
             >
-              {isSubmitting ? 'Submitting...' : 'Authorize Transfer'}
+              {isSubmitting ? 'Submitting...' : 'Send money'}
             </Button>
           </div>
         </div>
@@ -718,22 +697,26 @@ export const SendMoneyPage: React.FC = () => {
 
             <CardTitle className="text-xl">
               {timedOut
-                ? 'Transfer Still Processing'
+                ? 'Transfer processing'
                 : completedTx?.status === 'SUCCESSFUL'
-                ? 'Transfer Completed Successfully'
+                ? 'Money sent'
                 : completedTx?.status === 'HELD'
-                ? 'Transfer Held for Security Review'
-                : 'Transfer Status: ' + (completedTx?.status || 'Unknown')}
+                ? 'Held for review'
+                : completedTx?.status === 'REVERSED'
+                ? 'Returned to you'
+                : 'Transfer failed'}
             </CardTitle>
             <CardDescription className="max-w-md mx-auto pt-1">
               {timedOut ? (
-                'Your transfer request is being orchestrated across the double-entry ledger. Please check Activity for the final status.'
+                'Your transfer is being processed. Please check Activity for updates.'
               ) : completedTx?.status === 'HELD' ? (
-                'Held for security review. Your funds are reserved and an administrator will review this transfer.'
+                'Held for a quick security review. Your money is safe and an administrator will review this transfer.'
               ) : completedTx?.status === 'SUCCESSFUL' ? (
-                'The recipient has been credited and funds were transferred with zero loss.'
+                'Your transfer was completed successfully.'
+              ) : completedTx?.status === 'REVERSED' ? (
+                'The transfer could not be completed and the money was returned to your wallet.'
               ) : (
-                'The transfer could not be completed and any held funds were safely reversed.'
+                'The transfer could not be completed.'
               )}
             </CardDescription>
           </CardHeader>
@@ -745,7 +728,7 @@ export const SendMoneyPage: React.FC = () => {
                 <div>
                   {timedOut ? (
                     <Badge variant="pending" statusDot>
-                      Still Processing
+                      Pending
                     </Badge>
                   ) : completedTx?.status === 'SUCCESSFUL' ? (
                     <Badge variant="successful" statusDot>
@@ -753,11 +736,11 @@ export const SendMoneyPage: React.FC = () => {
                     </Badge>
                   ) : completedTx?.status === 'HELD' ? (
                     <Badge variant="held" statusDot>
-                      Held for Review
+                      Held for review
                     </Badge>
                   ) : completedTx?.status === 'REVERSED' ? (
                     <Badge variant="reversed" statusDot>
-                      Reversed
+                      Returned to you
                     </Badge>
                   ) : (
                     <Badge variant="failed" statusDot>
@@ -783,17 +766,17 @@ export const SendMoneyPage: React.FC = () => {
 
               {completedTx?.id && (
                 <div className="flex items-center justify-between pt-1">
-                  <span className="text-xs text-muted-foreground font-medium">Transaction ID</span>
+                  <span className="text-xs text-muted-foreground font-medium">Reference</span>
                   <div className="flex items-center gap-1.5">
                     <span className="font-mono text-xs text-foreground bg-background px-2 py-0.5 rounded border border-border">
-                      {completedTx.id}
+                      {completedTx.reference || completedTx.id.slice(0, 8)}
                     </span>
                     <Button
                       size="sm"
                       variant="ghost"
                       className="h-6 w-6 p-0 text-muted-foreground hover:text-foreground"
-                      onClick={() => handleCopyTxId(completedTx.id)}
-                      title="Copy transaction ID"
+                      onClick={() => handleCopyTxId(completedTx.reference || completedTx.id)}
+                      title="Copy reference"
                     >
                       {copiedTxId ? (
                         <Check className="h-3 w-3 text-emerald-600" />
@@ -817,7 +800,7 @@ export const SendMoneyPage: React.FC = () => {
               <Link to="/app/activity" className="w-full sm:w-auto">
                 <Button className="w-full">
                   <History className="h-3.5 w-3.5 mr-1.5" />
-                  View in Activity &amp; Statements
+                  View Activity
                 </Button>
               </Link>
             </div>

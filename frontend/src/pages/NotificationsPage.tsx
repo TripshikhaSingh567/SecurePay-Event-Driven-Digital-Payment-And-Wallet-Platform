@@ -112,7 +112,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Notifications</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Real-time event notifications for transfers, wallet credits, and security alerts.
+            Updates on your payments, transfers, and account security.
           </p>
         </div>
 
@@ -158,103 +158,92 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
               : 'text-muted-foreground hover:bg-surface hover:text-foreground'
           }`}
         >
-          Unread Only
+          Unread
         </button>
       </div>
 
-      {/* Error State */}
+      {/* Content */}
       {isError && (
         <ErrorCard
           title="Failed to load notifications"
-          message={error instanceof Error ? error.message : 'Unknown error'}
+          message={error instanceof Error ? error.message : 'Unknown error occurred'}
           onRetry={() => refetch()}
         />
       )}
 
-      {/* Loading Skeleton */}
-      {isLoading && (
-        <Card className="divide-y divide-border">
-          {[1, 2, 3, 4, 5].map((idx) => (
-            <div key={idx} className="p-4 flex items-center gap-4 animate-pulse">
-              <div className="h-10 w-10 rounded-xl bg-surface-subtle" />
-              <div className="flex-1 space-y-2">
-                <div className="h-3.5 w-1/4 rounded bg-surface-subtle" />
-                <div className="h-3 w-3/4 rounded bg-surface-subtle" />
-              </div>
-            </div>
+      {isLoading ? (
+        <div className="space-y-3">
+          {[1, 2, 3, 4, 5].map((i) => (
+            <div key={i} className="h-16 rounded-xl bg-card border border-border animate-pulse" />
           ))}
-        </Card>
-      )}
-
-      {/* Notifications List */}
-      {!isLoading && !isError && normalized.isEmpty && (
+        </div>
+      ) : normalized.isEmpty ? (
         <EmptyState
           icon={Bell}
           title={filterUnread ? 'No unread notifications' : 'No notifications yet'}
           description={
             filterUnread
               ? 'You have caught up with all your notifications.'
-              : 'Transaction receipts, risk decisions, and ledger updates will appear here.'
+              : 'When you send or receive money, your notifications will appear here.'
           }
         />
-      )}
-
-      {!isLoading && !isError && !normalized.isEmpty && (
-        <Card className="divide-y divide-border overflow-hidden">
+      ) : (
+        <div className="space-y-2">
           {normalized.items.map((notif) => (
-            <div
+            <Card
               key={notif.id}
               onClick={() => handleItemClick(notif)}
-              className={`p-4 sm:p-5 flex items-start gap-4 cursor-pointer hover:bg-surface/50 transition-colors ${
-                !notif.read ? 'bg-primary-subtle/15' : ''
+              className={`p-4 transition-all duration-150 cursor-pointer hover:shadow-card hover:border-primary/30 ${
+                notif.read ? 'bg-card opacity-80' : 'bg-primary-subtle/20 border-primary/20'
               }`}
             >
-              <div className="h-10 w-10 rounded-xl bg-card border border-border flex items-center justify-center shrink-0 mt-0.5 shadow-soft">
-                {getNotificationIcon(notif.type)}
-              </div>
+              <div className="flex items-start gap-3.5">
+                <div className="p-2 rounded-xl bg-card border border-border shrink-0 mt-0.5">
+                  {getNotificationIcon(notif.type)}
+                </div>
 
-              <div className="flex-1 min-w-0">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-1">
-                  <div className="flex items-center gap-2">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center justify-between gap-2">
                     <h3 className="text-sm font-semibold text-foreground truncate">
                       {notif.title}
                     </h3>
-                    {!notif.read && (
-                      <Badge variant="default" className="text-[10px] px-1.5 py-0">
-                        New
-                      </Badge>
-                    )}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {!notif.read && (
+                        <Badge variant="default" className="text-[10px] px-1.5 py-0">
+                          New
+                        </Badge>
+                      )}
+                      <span
+                        className="text-xs text-muted-foreground whitespace-nowrap"
+                        title={formatDateTime(notif.createdAt)}
+                      >
+                        {formatRelativeTime(notif.createdAt)}
+                      </span>
+                    </div>
                   </div>
-                  <span
-                    className="text-xs text-muted-foreground whitespace-nowrap"
-                    title={formatDateTime(notif.createdAt)}
-                  >
-                    {formatRelativeTime(notif.createdAt)}
-                  </span>
+
+                  <p className="text-xs text-muted-foreground mt-1 line-clamp-2 leading-relaxed">
+                    {notif.message}
+                  </p>
+
+                  {notif.relatedTransactionId && (
+                    <div className="mt-2 flex items-center gap-1 text-[11px] font-semibold text-primary hover:underline">
+                      <span>View details</span>
+                      <ExternalLink className="h-3 w-3" />
+                    </div>
+                  )}
                 </div>
-
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  {notif.message}
-                </p>
-
-                {notif.relatedTransactionId && (
-                  <div className="mt-2 flex items-center gap-1.5 text-xs font-medium text-primary">
-                    <span>View transaction</span>
-                    <ExternalLink className="h-3 w-3" />
-                  </div>
-                )}
               </div>
-            </div>
+            </Card>
           ))}
-        </Card>
+        </div>
       )}
 
-      {/* Pagination Footer */}
-      {!isLoading && !isError && normalized.totalPages > 1 && (
-        <div className="flex items-center justify-between pt-2">
+      {/* Pagination */}
+      {normalized.totalPages > 1 && (
+        <div className="flex items-center justify-between border-t border-border pt-4">
           <p className="text-xs text-muted-foreground">
-            Showing Page <span className="font-semibold">{normalized.pageNumber + 1}</span> of{' '}
-            <span className="font-semibold">{normalized.totalPages}</span> ({normalized.totalElements} total)
+            Page {normalized.page + 1} of {normalized.totalPages} ({normalized.totalElements} total)
           </p>
 
           <div className="flex items-center gap-2">
@@ -262,21 +251,19 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
               variant="outline"
               size="sm"
               onClick={() => setPage((p) => Math.max(0, p - 1))}
-              disabled={normalized.isFirst}
-              className="flex items-center gap-1"
+              disabled={normalized.isFirst || isLoading}
             >
-              <ChevronLeft className="h-4 w-4" />
-              <span>Previous</span>
+              <ChevronLeft className="h-4 w-4 mr-1" />
+              Previous
             </Button>
             <Button
               variant="outline"
               size="sm"
               onClick={() => setPage((p) => p + 1)}
-              disabled={normalized.isLast}
-              className="flex items-center gap-1"
+              disabled={normalized.isLast || isLoading}
             >
-              <span>Next</span>
-              <ChevronRight className="h-4 w-4" />
+              Next
+              <ChevronRight className="h-4 w-4 ml-1" />
             </Button>
           </div>
         </div>

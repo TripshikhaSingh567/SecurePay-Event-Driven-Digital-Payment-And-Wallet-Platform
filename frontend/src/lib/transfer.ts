@@ -154,8 +154,8 @@ export function getTransferErrorMessage(error: { code?: string; message?: string
       };
     case 'BENEFICIARY_BLOCKED':
       return {
-        title: 'Beneficiary Blocked',
-        message: 'This beneficiary is blocked and cannot receive transfers.',
+        title: 'Recipient Blocked',
+        message: 'This recipient is blocked and cannot receive transfers.',
         isNetworkError: false,
       };
     case 'MAINTENANCE_MODE':
@@ -173,7 +173,7 @@ export function getTransferErrorMessage(error: { code?: string; message?: string
     case 'NETWORK_ERROR':
       return {
         title: 'Connection Error',
-        message: 'Unable to connect to the server. You can retry safely with the same idempotency key.',
+        message: 'Unable to connect to the server. Please try again.',
         isNetworkError: true,
       };
     default:

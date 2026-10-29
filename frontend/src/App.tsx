@@ -72,12 +72,12 @@ const queryClient = new QueryClient({
 // Navigation item definitions
 const customerNavItems: NavItem[] = [
   { label: 'Dashboard', path: '/app', icon: LayoutDashboard },
-  { label: 'Wallet & Top-up', path: '/app/wallet', icon: Wallet },
-  { label: 'P2P Transfers', path: '/app/transfer', icon: ArrowLeftRight },
-  { label: 'Pay Merchant', path: '/app/pay', icon: QrCode },
-  { label: 'Beneficiaries', path: '/app/beneficiaries', icon: Users },
-  { label: 'Activity & Statements', path: '/app/activity', icon: History },
-  { label: 'Account Settings', path: '/app/settings', icon: Settings },
+  { label: 'Wallet', path: '/app/wallet', icon: Wallet },
+  { label: 'Send money', path: '/app/transfer', icon: ArrowLeftRight },
+  { label: 'Pay a business', path: '/app/pay', icon: QrCode },
+  { label: 'Recipients', path: '/app/beneficiaries', icon: Users },
+  { label: 'Activity', path: '/app/activity', icon: History },
+  { label: 'Settings', path: '/app/settings', icon: Settings },
 ];
 
 const merchantNavItems: NavItem[] = [
@@ -86,18 +86,18 @@ const merchantNavItems: NavItem[] = [
   { label: 'Payments', path: '/merchant/payments', icon: CreditCard },
   { label: 'Refunds', path: '/merchant/refunds', icon: RotateCcw },
   { label: 'Revenue', path: '/merchant/revenue', icon: TrendingUp },
-  { label: 'Merchant Settings', path: '/merchant/settings', icon: Settings },
+  { label: 'Settings', path: '/merchant/settings', icon: Settings },
 ];
 
 const adminNavItems: NavItem[] = [
   { label: 'Overview', path: '/admin', icon: LayoutDashboard },
-  { label: 'System Health', path: '/admin/health', icon: Activity },
-  { label: 'Fraud Alerts', path: '/admin/alerts', icon: ShieldAlert },
+  { label: 'System status', path: '/admin/health', icon: Activity },
+  { label: 'Transfer reviews', path: '/admin/alerts', icon: ShieldAlert },
   { label: 'Transactions', path: '/admin/transactions', icon: CreditCard },
   { label: 'User Directory', path: '/admin/users', icon: Users },
-  { label: 'Audit Logs', path: '/admin/audit', icon: FileText },
-  { label: 'Platform Config', path: '/admin/config', icon: Sliders },
-  { label: 'Admin Settings', path: '/admin/settings', icon: Settings },
+  { label: 'Activity log', path: '/admin/audit', icon: FileText },
+  { label: 'Settings & limits', path: '/admin/config', icon: Sliders },
+  { label: 'Settings', path: '/admin/settings', icon: Settings },
 ];
 
 export const App: React.FC = () => {
@@ -113,16 +113,12 @@ export const App: React.FC = () => {
               <Route path="/register" element={<RegisterPage />} />
               <Route path="/auth/callback" element={<AuthCallbackPage />} />
 
-              {/* Customer Portal */}
+              {/* Customer Routes (Requires CUSTOMER role) */}
               <Route
                 path="/app"
                 element={
                   <ProtectedRoute requiredRole="CUSTOMER">
-                    <AppShell
-                      roleTitle="Customer"
-                      roleBadgeVariant="default"
-                      navItems={customerNavItems}
-                    >
+                    <AppShell roleTitle="Customer" roleBadgeVariant="default" navItems={customerNavItems}>
                       <Outlet />
                     </AppShell>
                   </ProtectedRoute>
@@ -131,24 +127,19 @@ export const App: React.FC = () => {
                 <Route index element={<CustomerDashboard />} />
                 <Route path="wallet" element={<WalletPage />} />
                 <Route path="transfer" element={<SendMoneyPage />} />
-                <Route path="transfers" element={<Navigate to="/app/transfer" replace />} />
-                <Route path="pay" element={<PayMerchantPage />} />
                 <Route path="beneficiaries" element={<BeneficiariesPage />} />
+                <Route path="pay" element={<PayMerchantPage />} />
                 <Route path="activity" element={<ActivityPage />} />
                 <Route path="settings" element={<ProfileSettingsPage />} />
-                <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="notifications" element={<NotificationsPage baseRoute="/app" />} />
               </Route>
 
-              {/* Merchant Portal */}
+              {/* Merchant Routes (Requires MERCHANT role) */}
               <Route
                 path="/merchant"
                 element={
                   <ProtectedRoute requiredRole="MERCHANT">
-                    <AppShell
-                      roleTitle="Merchant"
-                      roleBadgeVariant="refunded"
-                      navItems={merchantNavItems}
-                    >
+                    <AppShell roleTitle="Merchant" roleBadgeVariant="merchant" navItems={merchantNavItems}>
                       <Outlet />
                     </AppShell>
                   </ProtectedRoute>
@@ -159,21 +150,16 @@ export const App: React.FC = () => {
                 <Route path="payments" element={<MerchantPaymentsPage />} />
                 <Route path="refunds" element={<MerchantRefundsPage />} />
                 <Route path="revenue" element={<MerchantRevenuePage />} />
-                <Route path="links" element={<Navigate to="/merchant/requests" replace />} />
                 <Route path="settings" element={<ProfileSettingsPage />} />
-                <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="notifications" element={<NotificationsPage baseRoute="/merchant" />} />
               </Route>
 
-              {/* Administrator Portal */}
+              {/* Admin Routes (Requires ADMIN role) */}
               <Route
                 path="/admin"
                 element={
                   <ProtectedRoute requiredRole="ADMIN">
-                    <AppShell
-                      roleTitle="Admin"
-                      roleBadgeVariant="failed"
-                      navItems={adminNavItems}
-                    >
+                    <AppShell roleTitle="Admin" roleBadgeVariant="admin" navItems={adminNavItems}>
                       <Outlet />
                     </AppShell>
                   </ProtectedRoute>
@@ -183,16 +169,15 @@ export const App: React.FC = () => {
                 <Route path="health" element={<AdminHealthPage />} />
                 <Route path="alerts" element={<AdminAlertsPage />} />
                 <Route path="alerts/:id" element={<AdminAlertDetailPage />} />
-                <Route path="fraud" element={<Navigate to="/admin/alerts" replace />} />
-                <Route path="users" element={<AdminUsersPage />} />
                 <Route path="transactions" element={<AdminTransactionsPage />} />
+                <Route path="users" element={<AdminUsersPage />} />
                 <Route path="audit" element={<AdminAuditLogsPage />} />
                 <Route path="config" element={<AdminConfigPage />} />
                 <Route path="settings" element={<ProfileSettingsPage />} />
-                <Route path="notifications" element={<NotificationsPage />} />
+                <Route path="notifications" element={<NotificationsPage baseRoute="/admin" />} />
               </Route>
 
-              {/* 404 Not Found Catch-All */}
+              {/* 404 Catch-All */}
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
           </BrowserRouter>

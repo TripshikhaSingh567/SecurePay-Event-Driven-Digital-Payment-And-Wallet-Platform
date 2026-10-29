@@ -18,6 +18,7 @@ import {
 } from '@/lib/merchant';
 import { pollTransactionStatus } from '@/lib/transfer';
 import { formatINR } from '@/lib/money';
+import { DISCLOSURE } from '@/lib/brand';
 import { MaintenanceBanner } from '@/components/common/MaintenanceBanner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
@@ -102,27 +103,28 @@ export const PayMerchantPage: React.FC = () => {
     }
 
     setLookupLoading(true);
-
     try {
-      const data = await customerPaymentRequestApi.lookup(normalized);
-      setRequestDetails(data);
-      setIsRequestExpired(
-        data.status !== 'OPEN' || new Date(data.expiresAt).getTime() <= Date.now()
-      );
+      const details = await customerPaymentRequestApi.lookup(normalized);
+      setRequestDetails(details);
+
+      // Check if expired
+      const expired = new Date(details.expiresAt).getTime() <= Date.now();
+      setIsRequestExpired(expired);
+
       setStep('REVIEW');
-    } catch (err) {
+    } catch (err: unknown) {
       const apiErr = err as ApiError;
       if (apiErr.status === 404 || apiErr.code === 'PAYMENT_REQUEST_NOT_FOUND') {
         setLookupError({
-          title: 'Payment Request Not Found',
-          message: `No payment request found matching code "${normalized}". Please verify the code with the merchant.`,
+          title: 'Payment Code Not Found',
+          message: 'The payment code you entered could not be found. Please verify the code with the business.',
           correlationId: apiErr.correlationId,
         });
       } else {
-        const friendly = getMerchantErrorMessage(apiErr);
+        const mapped = getMerchantErrorMessage(apiErr);
         setLookupError({
-          title: friendly.title,
-          message: friendly.message,
+          title: mapped.title,
+          message: mapped.message,
           correlationId: apiErr.correlationId,
         });
       }
@@ -131,29 +133,26 @@ export const PayMerchantPage: React.FC = () => {
     }
   };
 
-  // Handle Confirm & Execute Payment
+  // Handle Initiating Payment
   const handleConfirmPay = async () => {
     if (!requestDetails) return;
+
     setIsConfirmDialogOpen(false);
     setPayError(null);
     setStep('PROCESSING');
 
-    const code = normalizePaymentCode(requestDetails.code);
-    const { idempotencyKey } = resolvePayIdempotencyKey(lastPayAttempt, { code });
+    // Deterministically generate or reuse Idempotency-Key
+    const { idempotencyKey } = resolvePayIdempotencyKey(lastPayAttempt, requestDetails.id);
 
     try {
-      const payResponse = await customerPaymentRequestApi.pay(code, idempotencyKey);
+      const payResponse = await customerPaymentRequestApi.pay(
+        requestDetails.code,
+        idempotencyKey
+      );
+
       setResultTxId(payResponse.transactionId);
 
-      // If already non-pending
-      if (payResponse.status && payResponse.status !== 'PENDING') {
-        setResultStatus(payResponse.status);
-        setStep('RESULT');
-        refetchWallet();
-        return;
-      }
-
-      // Otherwise poll transaction until non-PENDING (max 20s, interval 1.5s)
+      // Poll transaction status
       const pollResult = await pollTransactionStatus(
         (id) => transactionApi.getTransaction(id),
         payResponse.transactionId,
@@ -161,47 +160,50 @@ export const PayMerchantPage: React.FC = () => {
       );
 
       setResultStatus(pollResult.status);
-      setStep('RESULT');
       refetchWallet();
-    } catch (err) {
+      setStep('RESULT');
+    } catch (err: unknown) {
       const apiErr = err as ApiError;
+      const isNetwork = apiErr?.code === 'NETWORK_ERROR' || apiErr?.status === 0;
+
       if (apiErr?.status === 503 || apiErr?.code === 'MAINTENANCE_MODE') {
         setIsMaintenanceActive(true);
       }
-      const isNetwork = !apiErr.status || apiErr.status === 0 || apiErr.code === 'NETWORK_ERROR';
+
+      // Record attempt for idempotency retry
       setLastPayAttempt({
-        params: { code },
+        paymentRequestId: requestDetails.id,
         idempotencyKey,
         failedDueToNetwork: isNetwork,
       });
 
-      const friendly = getMerchantErrorMessage(apiErr);
+      const mapped = getMerchantErrorMessage(apiErr);
       setPayError({
-        title: friendly.title,
-        message: friendly.message,
+        title: mapped.title,
+        message: mapped.message,
         correlationId: apiErr.correlationId,
       });
       setStep('REVIEW');
     }
   };
 
-  const resetFlow = () => {
-    setStep('INPUT_CODE');
+  const handleReset = () => {
     setPaymentCode('');
     setRequestDetails(null);
-    setIsRequestExpired(false);
     setLookupError(null);
     setPayError(null);
     setResultTxId(null);
     setResultStatus('PENDING');
-    setLastPayAttempt(null);
+    setStep('INPUT_CODE');
   };
 
-  const isInsufficientBalance =
+  const hasInsufficientBalance =
     requestDetails !== null && walletBalanceMinor < requestDetails.amountMinor;
 
-  const isRequestExpiredOrNotOpen =
-    requestDetails !== null && (requestDetails.status !== 'OPEN' || isRequestExpired);
+  const isPayDisabled =
+    isMaintenanceActive ||
+    hasInsufficientBalance ||
+    (requestDetails !== null && (requestDetails.status !== 'OPEN' || isRequestExpired));
 
   return (
     <div className="max-w-2xl mx-auto space-y-8 animate-in fade-in-50">
@@ -209,10 +211,10 @@ export const PayMerchantPage: React.FC = () => {
       <div className="text-center space-y-1 pb-2 border-b border-border/60">
         <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center justify-center gap-2">
           <QrCode className="h-6 w-6 text-primary" />
-          Pay Merchant
+          Pay a business
         </h1>
         <p className="text-sm text-muted-foreground">
-          Enter a 12-character payment code from a merchant to pay directly from your wallet.
+          Enter the payment code you received
         </p>
       </div>
 
@@ -220,9 +222,9 @@ export const PayMerchantPage: React.FC = () => {
       {step === 'INPUT_CODE' && (
         <Card className="border-border shadow-subtle">
           <CardHeader>
-            <CardTitle className="text-base">Enter Payment Code</CardTitle>
+            <CardTitle className="text-base">Enter payment code</CardTitle>
             <CardDescription>
-              Type or paste the 12-character code provided on your merchant invoice or checkout screen.
+              Enter the code provided by the business to pay directly from your wallet.
             </CardDescription>
           </CardHeader>
           <CardContent>
@@ -248,71 +250,57 @@ export const PayMerchantPage: React.FC = () => {
                     maxLength={16}
                     autoFocus
                     className="font-mono text-lg font-bold tracking-widest text-center uppercase h-12"
-                    disabled={lookupLoading}
                   />
                 </div>
-                <p className="text-[11px] text-muted-foreground mt-1 text-center">
-                  Unambiguous 12-character code (excludes 0, O, 1, I, L)
+                <p className="text-[11px] text-muted-foreground mt-1.5 text-center">
+                  12 alphanumeric characters
                 </p>
               </div>
 
-              {/* Wallet Balance Info */}
-              <div className="p-3 rounded-xl bg-surface border border-border flex items-center justify-between text-xs">
-                <span className="text-muted-foreground flex items-center gap-1.5 font-medium">
-                  <Wallet className="h-4 w-4 text-primary" />
-                  Your Available Balance:
-                </span>
-                <span className="font-bold text-foreground tabular-nums">
-                  {formatINR(walletBalanceMinor)}
-                </span>
+              <div className="pt-2 flex justify-end">
+                <Button
+                  type="submit"
+                  disabled={lookupLoading || !paymentCode.trim()}
+                  className="w-full sm:w-auto"
+                >
+                  {lookupLoading ? (
+                    <>
+                      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
+                      Looking up code...
+                    </>
+                  ) : (
+                    <>
+                      Continue
+                      <ArrowRight className="ml-2 h-4 w-4" />
+                    </>
+                  )}
+                </Button>
               </div>
-
-              <Button
-                type="submit"
-                className="w-full h-11 text-sm font-semibold"
-                disabled={lookupLoading || !paymentCode.trim()}
-              >
-                {lookupLoading ? (
-                  <>
-                    <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-                    Looking up Request...
-                  </>
-                ) : (
-                  <>
-                    Lookup Payment Request
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </>
-                )}
-              </Button>
             </form>
           </CardContent>
         </Card>
       )}
 
-      {/* Step 2: Review Payment Details */}
+      {/* Step 2: Review Payment Request */}
       {step === 'REVIEW' && requestDetails && (
         <Card className="border-border shadow-subtle">
-          <CardHeader className="border-b border-border/60">
-            <div className="flex items-center justify-between">
-              <div>
-                <CardTitle className="text-base">Review Payment</CardTitle>
-                <CardDescription>Confirm merchant and amount details before completing payment.</CardDescription>
-              </div>
-              <Badge
-                variant={
-                  requestDetails.status === 'OPEN'
-                    ? 'pending'
-                    : requestDetails.status === 'PAID'
-                    ? 'successful'
-                    : 'failed'
-                }
-                statusDot
-              >
-                {requestDetails.status}
-              </Badge>
+          <CardHeader className="flex flex-row items-center justify-between pb-3">
+            <div>
+              <CardTitle className="text-base">Review Payment</CardTitle>
+              <CardDescription>
+                Confirm business and amount before authorizing.
+              </CardDescription>
             </div>
+            <Button variant="ghost" size="sm" onClick={() => setStep('INPUT_CODE')}>
+              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
+              Change Code
+            </Button>
           </CardHeader>
-          <CardContent className="space-y-6 pt-6">
+          <CardContent className="space-y-5">
+            {isMaintenanceActive && (
+              <MaintenanceBanner message="Payments are temporarily paused for maintenance" />
+            )}
+
             {payError && (
               <ErrorCard
                 title={payError.title}
@@ -321,101 +309,91 @@ export const PayMerchantPage: React.FC = () => {
               />
             )}
 
-            {isMaintenanceActive && (
-              <MaintenanceBanner message="Payments are temporarily paused for maintenance" />
-            )}
+            {/* Request Summary Box */}
+            <div className="p-4 rounded-xl bg-surface border border-border space-y-3">
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground font-medium">Business</span>
+                <span className="font-semibold text-foreground flex items-center gap-1.5 text-sm">
+                  <Building2 className="h-4 w-4 text-primary" />
+                  {requestDetails.merchantName}
+                </span>
+              </div>
 
-            {/* Merchant & Amount Hero Box */}
-            <div className="p-5 rounded-2xl bg-surface border border-border text-center space-y-2">
-              <div className="flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                <Building2 className="h-4 w-4 text-primary" />
-                Merchant: {requestDetails.merchantName}
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground font-medium">Reference</span>
+                <span className="font-medium text-foreground text-xs">{requestDetails.reference}</span>
               </div>
-              <div className="text-3xl font-extrabold tabular-nums text-foreground tracking-tight">
-                {formatINR(requestDetails.amountMinor)}
+
+              <div className="flex items-center justify-between">
+                <span className="text-xs text-muted-foreground font-medium">Payment Code</span>
+                <span className="font-mono text-xs font-bold text-foreground">
+                  {requestDetails.code}
+                </span>
               </div>
-              <div className="font-mono text-xs text-muted-foreground">
-                Code: <span className="text-primary font-bold">{requestDetails.code}</span>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border/60">
+                <span className="text-xs text-muted-foreground font-medium">Expires At</span>
+                <span
+                  className={`text-xs font-medium flex items-center gap-1 ${
+                    isRequestExpired ? 'text-destructive font-semibold' : 'text-muted-foreground'
+                  }`}
+                >
+                  <Clock className="h-3.5 w-3.5" />
+                  {new Date(requestDetails.expiresAt).toLocaleTimeString([], {
+                    hour: '2-digit',
+                    minute: '2-digit',
+                  })}
+                  {isRequestExpired && ' (Expired)'}
+                </span>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-border">
+                <span className="text-xs font-bold text-foreground">Amount to Pay</span>
+                <span className="text-2xl font-extrabold text-foreground tabular-nums">
+                  {formatINR(requestDetails.amountMinor)}
+                </span>
               </div>
             </div>
 
-            {/* Details Breakdown */}
-            <div className="space-y-2 divide-y divide-border text-xs">
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground font-medium">Reference / Invoice</span>
-                <span className="font-semibold text-foreground">{requestDetails.reference}</span>
-              </div>
-              {requestDetails.description && (
-                <div className="flex justify-between py-2">
-                  <span className="text-muted-foreground font-medium">Description</span>
-                  <span className="text-foreground max-w-xs text-right break-words">
-                    {requestDetails.description}
-                  </span>
-                </div>
-              )}
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground font-medium">Expires At</span>
-                <span className="text-muted-foreground flex items-center gap-1">
-                  <Clock className="h-3 w-3" />
-                  {new Date(requestDetails.expiresAt).toLocaleString('en-IN', {
-                    dateStyle: 'medium',
-                    timeStyle: 'medium',
-                  })}
-                </span>
-              </div>
-              <div className="flex justify-between py-2">
-                <span className="text-muted-foreground font-medium">Your Wallet Balance</span>
+            {/* Customer Balance Check */}
+            <div className="p-3 rounded-xl border border-border flex items-center justify-between text-xs">
+              <div className="flex items-center gap-2">
+                <Wallet className="h-4 w-4 text-primary" />
+                <span className="text-muted-foreground">Available balance:</span>
                 <span className="font-bold text-foreground tabular-nums">
                   {formatINR(walletBalanceMinor)}
                 </span>
               </div>
+              {hasInsufficientBalance && (
+                <span className="text-destructive font-semibold flex items-center gap-1">
+                  <AlertCircle className="h-3.5 w-3.5" />
+                  Insufficient balance
+                </span>
+              )}
             </div>
 
-            {/* Insufficient Funds Warning */}
-            {isInsufficientBalance && (
-              <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs space-y-2">
-                <div className="flex items-center gap-2 font-semibold">
-                  <AlertCircle className="h-4 w-4 text-rose-600 shrink-0" />
-                  Insufficient Wallet Balance
-                </div>
-                <p>
-                  You need {formatINR(requestDetails.amountMinor)} to pay this request, but your available balance is {formatINR(walletBalanceMinor)}. Please top-up your wallet first.
-                </p>
-                <div>
-                  <Link to="/app/wallet">
-                    <Button size="sm" variant="outline" className="text-xs h-7 border-rose-300 text-rose-700 hover:bg-rose-100">
-                      Top-up Wallet Now &rarr;
-                    </Button>
-                  </Link>
-                </div>
+            {/* Status Checks Warning */}
+            {requestDetails.status === 'PAID' && (
+              <div className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 text-emerald-600 shrink-0" />
+                This payment request has already been paid.
               </div>
             )}
 
-            {/* Expired or Not Open Warning */}
-            {isRequestExpiredOrNotOpen && (
-              <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
-                <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0 mt-0.5" />
-                <p>
-                  This payment request is currently <strong>{requestDetails.status}</strong> and cannot accept payments.
-                </p>
+            {isRequestExpired && requestDetails.status === 'OPEN' && (
+              <div className="p-3 rounded-xl bg-destructive-subtle/30 border border-destructive/20 text-xs text-destructive flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0" />
+                This payment request has expired. Please ask the business for a new code.
               </div>
             )}
 
-            {/* Action Buttons */}
-            <div className="flex gap-3 pt-2">
-              <Button
-                type="button"
-                variant="outline"
-                className="flex-1"
-                onClick={resetFlow}
-              >
-                <ArrowLeft className="mr-1.5 h-4 w-4" />
-                Back
+            {/* Pay Button */}
+            <div className="flex justify-between items-center pt-2">
+              <Button variant="outline" onClick={() => setStep('INPUT_CODE')}>
+                Cancel
               </Button>
               <Button
-                type="button"
-                className="flex-1"
-                disabled={isInsufficientBalance || isRequestExpiredOrNotOpen || isMaintenanceActive}
+                disabled={isPayDisabled}
                 onClick={() => setIsConfirmDialogOpen(true)}
               >
                 Pay {formatINR(requestDetails.amountMinor)}
@@ -429,8 +407,8 @@ export const PayMerchantPage: React.FC = () => {
       <Dialog
         open={isConfirmDialogOpen}
         onOpenChange={setIsConfirmDialogOpen}
-        title="Confirm Merchant Payment"
-        description="Please confirm you wish to transfer funds from your wallet to the merchant."
+        title="Confirm payment"
+        description="Please confirm that you want to send this payment."
       >
         {requestDetails && (
           <div className="space-y-4 pt-1">
@@ -446,12 +424,9 @@ export const PayMerchantPage: React.FC = () => {
               </span>
             </div>
 
-            <div className="p-3 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-900 text-xs flex items-start gap-2">
-              <ShieldCheck className="h-4 w-4 text-indigo-600 shrink-0 mt-0.5" />
-              <p>
-                This transaction will be secured by double-entry ledger journals and risk evaluations. Funds will be deducted immediately upon approval.
-              </p>
-            </div>
+            <p className="text-xs text-muted-foreground text-center">
+              {DISCLOSURE}
+            </p>
 
             <div className="pt-3 flex justify-end gap-2 border-t border-border">
               <Button
@@ -474,9 +449,9 @@ export const PayMerchantPage: React.FC = () => {
         <Card className="border-border text-center py-12 px-6 space-y-4">
           <RefreshCw className="h-10 w-10 animate-spin text-primary mx-auto" />
           <div className="space-y-1">
-            <h2 className="text-lg font-bold text-foreground">Processing Payment...</h2>
+            <h2 className="text-lg font-bold text-foreground">Processing payment...</h2>
             <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-              Evaluating transaction risk rules and securing ledger journal entries with the merchant.
+              Please wait while your payment is confirmed.
             </p>
           </div>
         </Card>
@@ -492,10 +467,10 @@ export const PayMerchantPage: React.FC = () => {
               </div>
               <div className="space-y-1">
                 <h2 className="text-2xl font-extrabold tracking-tight text-foreground">
-                  Payment Successful!
+                  Payment successful
                 </h2>
                 <p className="text-xs text-muted-foreground">
-                  Your payment was approved and credited to the merchant's account.
+                  Your payment was approved and sent to the business.
                 </p>
               </div>
               {requestDetails && (
@@ -507,20 +482,18 @@ export const PayMerchantPage: React.FC = () => {
                     </span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Merchant:</span>
-                    <span className="font-semibold text-foreground">
-                      {requestDetails.merchantName}
-                    </span>
+                    <span className="text-muted-foreground">Business:</span>
+                    <span className="font-semibold text-foreground">{requestDetails.merchantName}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Invoice Reference:</span>
+                    <span className="text-muted-foreground">Reference:</span>
                     <span className="text-foreground">{requestDetails.reference}</span>
                   </div>
                   {resultTxId && (
-                    <div className="flex justify-between pt-1 border-t border-border">
-                      <span className="text-muted-foreground">Transaction ID:</span>
-                      <span className="font-mono text-[10px] select-all truncate max-w-[150px]">
-                        {resultTxId}
+                    <div className="flex justify-between pt-1 border-t border-border/60">
+                      <span className="text-muted-foreground">Reference ID:</span>
+                      <span className="font-mono text-foreground text-[11px] select-all">
+                        {resultTxId.slice(0, 8)}
                       </span>
                     </div>
                   )}
@@ -531,31 +504,33 @@ export const PayMerchantPage: React.FC = () => {
 
           {resultStatus === 'HELD' && (
             <>
-              <div className="h-16 w-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
+              <div className="h-16 w-16 rounded-full bg-orange-100 text-orange-600 flex items-center justify-center mx-auto">
                 <AlertTriangle className="h-10 w-10 stroke-[2.5]" />
               </div>
               <div className="space-y-1">
                 <h2 className="text-2xl font-extrabold tracking-tight text-foreground">
-                  Payment Held for Review
+                  Held for review
                 </h2>
-                <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                  Our automated risk detection flagged this payment for manual review. Your funds remain safely reserved in your wallet until an administrator completes review.
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  Held for a quick security review. Your money is safe and an administrator will review this payment.
                 </p>
               </div>
             </>
           )}
 
-          {resultStatus === 'FAILED' && (
+          {(resultStatus === 'FAILED' || resultStatus === 'REVERSED') && (
             <>
-              <div className="h-16 w-16 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <div className="h-16 w-16 rounded-full bg-red-100 text-red-600 flex items-center justify-center mx-auto">
                 <XCircle className="h-10 w-10 stroke-[2.5]" />
               </div>
               <div className="space-y-1">
                 <h2 className="text-2xl font-extrabold tracking-tight text-foreground">
-                  Payment Failed
+                  {resultStatus === 'REVERSED' ? 'Returned to you' : 'Payment failed'}
                 </h2>
-                <p className="text-xs text-muted-foreground">
-                  The payment could not be processed. No funds were debited from your wallet.
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  {resultStatus === 'REVERSED'
+                    ? 'The payment could not be completed and the funds were returned to your wallet.'
+                    : 'The payment could not be completed.'}
                 </p>
               </div>
             </>
@@ -563,37 +538,34 @@ export const PayMerchantPage: React.FC = () => {
 
           {resultStatus === 'PENDING' && (
             <>
-              <div className="h-16 w-16 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center mx-auto">
+              <div className="h-16 w-16 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center mx-auto">
                 <Clock className="h-10 w-10 stroke-[2.5]" />
               </div>
               <div className="space-y-1">
                 <h2 className="text-2xl font-extrabold tracking-tight text-foreground">
-                  Payment Processing
+                  Payment pending
                 </h2>
-                <p className="text-xs text-muted-foreground max-w-md mx-auto">
-                  Your transaction was accepted and is being finalized in the background. Please check your activity statement shortly.
+                <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+                  Your payment is still being processed. Please check Activity for updates.
                 </p>
               </div>
             </>
           )}
 
-          <div className="flex justify-center gap-3 pt-4">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => navigate('/app/activity')}
-            >
-              View in Activity
+          <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-4">
+            <Button variant="outline" onClick={handleReset} className="w-full sm:w-auto">
+              Pay Another Business
             </Button>
-            <Button
-              size="sm"
-              onClick={resetFlow}
-            >
-              Pay Another Merchant
-            </Button>
+            <Link to="/app/activity" className="w-full sm:w-auto">
+              <Button className="w-full">
+                View Activity
+              </Button>
+            </Link>
           </div>
         </Card>
       )}
     </div>
   );
 };
+
+export default PayMerchantPage;
