@@ -243,7 +243,7 @@ export const NotificationsPage: React.FC<NotificationsPageProps> = ({
       {normalized.totalPages > 1 && (
         <div className="flex items-center justify-between border-t border-border pt-4">
           <p className="text-xs text-muted-foreground">
-            Page {normalized.page + 1} of {normalized.totalPages} ({normalized.totalElements} total)
+            Page {normalized.pageNumber + 1} of {normalized.totalPages} ({normalized.totalElements} total)
           </p>
 
           <div className="flex items-center gap-2">

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/auth/AuthContext';
 import {
   customerPaymentRequestApi,
@@ -21,7 +21,6 @@ import { formatINR } from '@/lib/money';
 import { DISCLOSURE } from '@/lib/brand';
 import { MaintenanceBanner } from '@/components/common/MaintenanceBanner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
-import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { ErrorCard } from '@/components/ui/ErrorCard';
@@ -29,7 +28,6 @@ import { Input } from '@/components/ui/Input';
 import {
   QrCode,
   ArrowRight,
-  ShieldCheck,
   CheckCircle2,
   AlertTriangle,
   XCircle,
@@ -46,7 +44,6 @@ type FlowStep = 'INPUT_CODE' | 'REVIEW' | 'PROCESSING' | 'RESULT';
 export const PayMerchantPage: React.FC = () => {
   const { loading, isAuthenticated } = useAuth();
   const isAuthReady = !loading && isAuthenticated;
-  const navigate = useNavigate();
 
   // Current flow step
   const [step, setStep] = useState<FlowStep>('INPUT_CODE');
@@ -142,7 +139,7 @@ export const PayMerchantPage: React.FC = () => {
     setStep('PROCESSING');
 
     // Deterministically generate or reuse Idempotency-Key
-    const { idempotencyKey } = resolvePayIdempotencyKey(lastPayAttempt, requestDetails.id);
+    const { idempotencyKey } = resolvePayIdempotencyKey(lastPayAttempt, { code: requestDetails.code });
 
     try {
       const payResponse = await customerPaymentRequestApi.pay(
@@ -172,7 +169,7 @@ export const PayMerchantPage: React.FC = () => {
 
       // Record attempt for idempotency retry
       setLastPayAttempt({
-        paymentRequestId: requestDetails.id,
+        params: { code: requestDetails.code },
         idempotencyKey,
         failedDueToNetwork: isNetwork,
       });

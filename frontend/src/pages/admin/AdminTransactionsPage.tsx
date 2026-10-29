@@ -133,7 +133,7 @@ export const AdminTransactionsPage: React.FC = () => {
     }
   };
 
-  const formatAccountLabel = (accountId: string, kind: string, direction: 'DEBIT' | 'CREDIT') => {
+  const formatAccountLabel = (_accountId: string, kind: string, direction: 'DEBIT' | 'CREDIT') => {
     if (kind === 'TOPUP') {
       return direction === 'DEBIT' ? 'Bank or card' : 'User wallet';
     }

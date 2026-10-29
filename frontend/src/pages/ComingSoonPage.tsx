@@ -13,7 +13,7 @@ export interface ComingSoonPageProps {
 
 export const ComingSoonPage: React.FC<ComingSoonPageProps> = ({
   featureName,
-  phase,
+  phase: _phase,
   description,
   returnPath,
 }) => {

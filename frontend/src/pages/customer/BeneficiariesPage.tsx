@@ -127,7 +127,7 @@ export const BeneficiariesPage: React.FC = () => {
     if (!emailInput.trim()) return;
     setAddError(null);
     addMutation.mutate({
-      recipientEmail: emailInput.trim().toLowerCase(),
+      email: emailInput.trim().toLowerCase(),
       nickname: nicknameInput.trim() || undefined,
     });
   };
