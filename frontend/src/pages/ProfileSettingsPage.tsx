@@ -256,24 +256,24 @@ export const ProfileSettingsPage: React.FC = () => {
                 <p className="text-xs text-muted-foreground mt-1 leading-relaxed max-w-xl">
                   {profile?.mfaEnabled === true
                     ? 'Your account is secured with time-based one-time password (TOTP) two-factor verification.'
-                    : 'Add an extra layer of defense to protect your funds by registering a TOTP authenticator app (Google Authenticator, Microsoft Authenticator, or 1Password).'}
+                    : profile?.mfaEnabled === false
+                    ? 'Two-factor authentication is required for browser login. Register or manage your TOTP authenticator app (Google Authenticator, Microsoft Authenticator, etc.) in the Keycloak console.'
+                    : 'MFA status is currently unavailable from Keycloak. You can inspect or manage your security credentials in the Keycloak console.'}
                 </p>
               </div>
             </div>
 
-            {profile?.mfaEnabled !== true && (
-              <a
-                href="http://localhost:8080/realms/securepay/account"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="shrink-0"
-              >
-                <Button variant="outline" size="sm" className="flex items-center gap-1.5 w-full sm:w-auto">
-                  <span>Set up Authenticator</span>
-                  <ExternalLink className="h-3.5 w-3.5" />
-                </Button>
-              </a>
-            )}
+            <a
+              href="http://localhost:8080/realms/securepay/account"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="shrink-0"
+            >
+              <Button variant="outline" size="sm" className="flex items-center gap-1.5 w-full sm:w-auto">
+                <span>{profile?.mfaEnabled === true ? 'Manage Authenticator' : 'Set up Authenticator'}</span>
+                <ExternalLink className="h-3.5 w-3.5" />
+              </Button>
+            </a>
           </div>
         </CardContent>
       </Card>

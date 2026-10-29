@@ -392,7 +392,7 @@ export const HomePage: React.FC = () => {
               </div>
               <h4 className="font-semibold text-foreground text-base">Keycloak & TOTP MFA</h4>
               <p className="text-xs text-muted-foreground leading-relaxed">
-                OpenID Connect PKCE S256 with realm role mapping and mandatory administrator TOTP authentication.
+                OpenID Connect PKCE S256 with realm role mapping and mandatory TOTP multi-factor authentication for all user roles.
               </p>
             </div>
 
