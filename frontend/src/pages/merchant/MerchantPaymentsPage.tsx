@@ -17,6 +17,7 @@ import {
 } from '@/lib/merchant';
 import { parseRupeesToPaise, formatINR } from '@/lib/money';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
+import { MaintenanceBanner } from '@/components/common/MaintenanceBanner';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
@@ -61,6 +62,7 @@ export const MerchantPaymentsPage: React.FC = () => {
     correlationId?: string;
   } | null>(null);
   const [lastRefundAttempt, setLastRefundAttempt] = useState<RefundAttemptState | null>(null);
+  const [isMaintenanceActive, setIsMaintenanceActive] = useState<boolean>(false);
 
   // Query payments
   const {
@@ -181,6 +183,9 @@ export const MerchantPaymentsPage: React.FC = () => {
       }
     } catch (err) {
       const apiErr = err as ApiError;
+      if (apiErr?.status === 503 || apiErr?.code === 'MAINTENANCE_MODE') {
+        setIsMaintenanceActive(true);
+      }
       const isNetwork = !apiErr.status || apiErr.status === 0 || apiErr.code === 'NETWORK_ERROR';
       setLastRefundAttempt({
         params: refundParams,
@@ -250,7 +255,7 @@ export const MerchantPaymentsPage: React.FC = () => {
             Customer Payments
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            View settled customer wallet transactions and initiate ledger-backed refunds.
+            View successful customer wallet payments and initiate ledger-backed refunds.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -654,6 +659,10 @@ export const MerchantPaymentsPage: React.FC = () => {
               />
             )}
 
+            {isMaintenanceActive && (
+              <MaintenanceBanner message="Payments are temporarily paused for maintenance" />
+            )}
+
             <div className="p-3 rounded-xl bg-surface border border-border text-xs flex justify-between items-center">
               <div>
                 <span className="text-muted-foreground block font-medium">Customer</span>
@@ -679,7 +688,7 @@ export const MerchantPaymentsPage: React.FC = () => {
                 value={refundAmountRupees}
                 onChange={(e) => setRefundAmountRupees(e.target.value)}
                 required
-                disabled={refundSubmitting}
+                disabled={refundSubmitting || isMaintenanceActive}
               />
               <p className="text-[11px] text-muted-foreground mt-1">
                 Cannot exceed remaining refundable balance of {formatINR(refundingPayment.refundableMinor)}.
@@ -697,7 +706,7 @@ export const MerchantPaymentsPage: React.FC = () => {
                 value={refundReason}
                 onChange={(e) => setRefundReason(e.target.value)}
                 required
-                disabled={refundSubmitting}
+                disabled={refundSubmitting || isMaintenanceActive}
               />
               <p className="text-[11px] text-muted-foreground mt-1">
                 Required audit reason (max 200 characters).
@@ -714,7 +723,7 @@ export const MerchantPaymentsPage: React.FC = () => {
                 maxLength={500}
                 value={refundNotes}
                 onChange={(e) => setRefundNotes(e.target.value)}
-                disabled={refundSubmitting}
+                disabled={refundSubmitting || isMaintenanceActive}
               />
               <p className="text-[11px] text-muted-foreground mt-1">
                 Max 500 characters.
@@ -734,14 +743,14 @@ export const MerchantPaymentsPage: React.FC = () => {
                 type="button"
                 variant="outline"
                 onClick={() => setRefundingPayment(null)}
-                disabled={refundSubmitting}
+                disabled={refundSubmitting || isMaintenanceActive}
               >
                 Cancel
               </Button>
               <Button
                 type="submit"
                 variant="destructive"
-                disabled={refundSubmitting}
+                disabled={refundSubmitting || isMaintenanceActive}
               >
                 {refundSubmitting ? (
                   <>

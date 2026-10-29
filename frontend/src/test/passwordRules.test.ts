@@ -33,7 +33,7 @@ describe('evaluatePassword realm password policy helper', () => {
   });
 
   it('detects password containing email local name part', () => {
-    const res = evaluatePassword('Aarav#Password123!', 'aarav@example.com');
+    const res = evaluatePassword('DevUser#Secret99!', 'devuser@example.com');
     expect(res.rules.find((r) => r.id === 'notEmail')?.satisfied).toBe(false);
     expect(res.allSatisfied).toBe(false);
   });

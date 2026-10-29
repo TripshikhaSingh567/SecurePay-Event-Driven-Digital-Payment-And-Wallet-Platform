@@ -96,7 +96,7 @@ export const MerchantRevenuePage: React.FC = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground pt-1">
           <div className="p-2.5 rounded-lg bg-card border border-border">
             <span className="font-semibold text-foreground block">Gross Revenue</span>
-            Sum of all settled, successful customer payments credited to your account.
+            Sum of all successful customer payments credited to your account.
           </div>
           <div className="p-2.5 rounded-lg bg-card border border-border">
             <span className="font-semibold text-foreground block">Refunds Deducted</span>
@@ -136,7 +136,7 @@ export const MerchantRevenuePage: React.FC = () => {
               {isLoading ? '...' : formatINR(summary?.grossSuccessfulMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              From {summary?.successfulCount ?? 0} settled transactions
+              From {summary?.successfulCount ?? 0} successful transactions
             </p>
           </CardContent>
         </Card>

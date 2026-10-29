@@ -4,7 +4,6 @@ import { useAuth } from '@/auth/AuthContext';
 import { Badge, badgeVariants } from '@/components/ui/Badge';
 import { type VariantProps } from 'class-variance-authority';
 import {
-  Bell,
   LogOut,
   Menu,
   X,
@@ -13,6 +12,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 export interface NavItem {
   label: string;
@@ -37,18 +37,13 @@ export const AppShell: React.FC<AppShellProps> = ({
   const { profile, logout } = useAuth();
   const location = useLocation();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
 
-  const notificationsRef = useRef<HTMLDivElement>(null);
   const userMenuRef = useRef<HTMLDivElement>(null);
 
   // Close popovers on click outside
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
-      if (notificationsRef.current && !notificationsRef.current.contains(e.target as Node)) {
-        setNotificationsOpen(false);
-      }
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
       }
@@ -65,6 +60,9 @@ export const AppShell: React.FC<AppShellProps> = ({
     }
     return name.slice(0, 2).toUpperCase();
   };
+
+  const baseRoute: '/app' | '/merchant' | '/admin' =
+    roleTitle === 'Merchant' ? '/merchant' : roleTitle === 'Admin' ? '/admin' : '/app';
 
   const currentNavItem = navItems.find((item) => item.path === location.pathname);
 
@@ -188,37 +186,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
           {/* Right Header Actions: Notification Bell + User Profile Menu */}
           <div className="flex items-center gap-3">
-            {/* Notification Bell with empty state popup */}
-            <div className="relative" ref={notificationsRef}>
-              <button
-                type="button"
-                onClick={() => setNotificationsOpen(!notificationsOpen)}
-                className="relative p-2 rounded-xl text-muted-foreground hover:bg-surface hover:text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
-                aria-label="View notifications"
-              >
-                <Bell className="h-4 w-4" />
-                <span className="sr-only">Notifications</span>
-              </button>
-
-              {notificationsOpen && (
-                <div className="absolute right-0 mt-2 w-80 rounded-2xl border border-border bg-card p-4 shadow-elevated z-50 animate-in fade-in-0 zoom-in-95">
-                  <div className="flex items-center justify-between pb-3 border-b border-border/80 mb-4">
-                    <span className="text-sm font-semibold text-foreground">Notifications</span>
-                    <span className="text-xs text-muted-foreground">0 unread</span>
-                  </div>
-                  <div className="py-6 text-center">
-                    <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-xl bg-surface-subtle text-muted-foreground mb-2">
-                      <Bell className="h-5 w-5" />
-                    </div>
-                    <p className="text-xs font-semibold text-foreground">No notifications yet</p>
-                    <p className="text-[11px] text-muted-foreground mt-1 max-w-[200px] mx-auto leading-relaxed">
-                      Transaction confirmations, risk flags, and ledger alerts will appear here.
-                    </p>
-                  </div>
-                </div>
-              )}
-            </div>
-
+            <NotificationBell baseRoute={baseRoute} />
             {/* User Avatar Menu */}
             <div className="relative" ref={userMenuRef}>
               <button

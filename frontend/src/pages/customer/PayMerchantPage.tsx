@@ -18,6 +18,7 @@ import {
 } from '@/lib/merchant';
 import { pollTransactionStatus } from '@/lib/transfer';
 import { formatINR } from '@/lib/money';
+import { MaintenanceBanner } from '@/components/common/MaintenanceBanner';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Badge } from '@/components/ui/Badge';
 import { Button } from '@/components/ui/Button';
@@ -74,6 +75,7 @@ export const PayMerchantPage: React.FC = () => {
   // Step 4: Result state
   const [resultTxId, setResultTxId] = useState<string | null>(null);
   const [resultStatus, setResultStatus] = useState<string>('PENDING');
+  const [isMaintenanceActive, setIsMaintenanceActive] = useState<boolean>(false);
 
   // Customer wallet balance
   const { data: walletSummary, refetch: refetchWallet } = useQuery({
@@ -163,6 +165,9 @@ export const PayMerchantPage: React.FC = () => {
       refetchWallet();
     } catch (err) {
       const apiErr = err as ApiError;
+      if (apiErr?.status === 503 || apiErr?.code === 'MAINTENANCE_MODE') {
+        setIsMaintenanceActive(true);
+      }
       const isNetwork = !apiErr.status || apiErr.status === 0 || apiErr.code === 'NETWORK_ERROR';
       setLastPayAttempt({
         params: { code },
@@ -316,6 +321,10 @@ export const PayMerchantPage: React.FC = () => {
               />
             )}
 
+            {isMaintenanceActive && (
+              <MaintenanceBanner message="Payments are temporarily paused for maintenance" />
+            )}
+
             {/* Merchant & Amount Hero Box */}
             <div className="p-5 rounded-2xl bg-surface border border-border text-center space-y-2">
               <div className="flex items-center justify-center gap-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -406,7 +415,7 @@ export const PayMerchantPage: React.FC = () => {
               <Button
                 type="button"
                 className="flex-1"
-                disabled={isInsufficientBalance || isRequestExpiredOrNotOpen}
+                disabled={isInsufficientBalance || isRequestExpiredOrNotOpen || isMaintenanceActive}
                 onClick={() => setIsConfirmDialogOpen(true)}
               >
                 Pay {formatINR(requestDetails.amountMinor)}
@@ -452,7 +461,7 @@ export const PayMerchantPage: React.FC = () => {
               >
                 Cancel
               </Button>
-              <Button onClick={handleConfirmPay}>
+              <Button onClick={handleConfirmPay} disabled={isMaintenanceActive}>
                 Confirm &amp; Pay
               </Button>
             </div>
