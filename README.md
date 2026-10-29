@@ -54,6 +54,18 @@ Keycloak Clients:
 - `securepay-dev`: Public client with Direct Access Grants enabled (`grant_type=password`). **LOCAL DEVELOPMENT ONLY** for test scripts and CLI verification.
 - `securepay-backend`: Confidential client for backend service accounts.
 
+#### Seeded Development Accounts
+The local Keycloak development realm is initialized and seeded via `scripts/dev-seed-keycloak.ps1` with the following test accounts:
+
+| Email | Role | Description |
+| :--- | :--- | :--- |
+| `test.customer@example.com` | `ROLE_CUSTOMER` | Primary customer account for wallet top-ups, transfers, and merchant payments |
+| `test.customer2@example.com` | `ROLE_CUSTOMER` | Secondary customer account for P2P transfer recipient verification |
+| `test.merchant@example.com` | `ROLE_MERCHANT` | Test merchant account for creating payment requests, viewing revenue, and issuing refunds |
+| `test.admin@example.com` | `ROLE_ADMIN` | Platform administrator account for fraud queue review, system health, audit logs, and config management |
+
+> **Password Configuration**: The password for all seeded dev accounts is configured via the `DEV_USER_PASSWORD` variable in the root `.env` file (default configured in `scripts/dev-seed-keycloak.ps1`). Hardcoded passwords are never committed to version control.
+
 ### Step 3: Run Backend
 From the project root:
 ```bash
@@ -139,7 +151,7 @@ The frontend design system follows Stripe and Revolut fintech aesthetic principl
 | **Registration Success** | `/register` | "Check your inbox" screen with user email and local Mailpit test environment shortcut. | `docs/screenshots/03-register-check-inbox.png` |
 | **Login Portal** | `/login` | In-memory token notice, verified email guidance, Keycloak SSO sign-in trigger. | `docs/screenshots/04-login-page.png` |
 | **Customer App Shell** | `/app` | Live profile data from `/api/me`, wallet balance (`₹0.00`), double-entry invariant status, honest empty state. | `docs/screenshots/05-customer-dashboard.png` |
-| **Merchant App Shell** | `/merchant` | Settlement balance (`₹0.00`), active payment links, API key management card, empty transaction state. | `docs/screenshots/06-merchant-dashboard.png` |
+| **Merchant App Shell** | `/merchant` | Wallet balance (`₹0.00`), payment requests with 12-char codes, revenue analytics, empty transaction state. | `docs/screenshots/06-merchant-dashboard.png` |
 | **Admin App Shell** | `/admin` | Infrastructure telemetry (Postgres, Keycloak, Kafka, Mailpit UP), ledger reconciliation status, fraud queue. | `docs/screenshots/07-admin-dashboard.png` |
 | **Access Denied (403)** | Protected | Cosmetic route guard 403 page displaying required role, user current roles, and dashboard return action. | `docs/screenshots/08-forbidden-403.png` |
 | **Coming Soon** | Placeholder | Planned phase indicator, feature description, and return button for non-implemented navigation items. | `docs/screenshots/09-coming-soon.png` |
