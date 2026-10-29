@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Alert, AlertDescription } from '@/components/ui/Alert';
+import { Logo } from '@/components/brand/Logo';
 import {
   User,
   Building2,
@@ -13,7 +14,6 @@ import {
   CheckCircle2,
   Mail,
   ExternalLink,
-  ArrowRight,
   ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -71,7 +71,7 @@ export const RegisterPage: React.FC = () => {
       return;
     }
     if (!passwordEval.allSatisfied) {
-      setErrorMessage('Password does not satisfy all security requirements.');
+      setErrorMessage('Password does not meet all security requirements.');
       return;
     }
 
@@ -99,19 +99,19 @@ export const RegisterPage: React.FC = () => {
             setErrorMessage('An account with this email address already exists. Please sign in or use a different email.');
             break;
           case 'WEAK_PASSWORD':
-            setErrorMessage('Password does not satisfy the security policy. Please check the rules below.');
+            setErrorMessage('Password does not meet the security requirements. Please check the rules below.');
             break;
           case 'INVALID_ACCOUNT_TYPE':
-            setErrorMessage('Invalid account type. Please select either Customer or Merchant.');
+            setErrorMessage('Invalid account type. Please select either Personal or Business.');
             break;
           case 'RATE_LIMITED':
             setErrorMessage('Too many registration requests. Please wait a minute before trying again.');
             break;
           case 'IDENTITY_PROVIDER_UNAVAILABLE':
-            setErrorMessage('The authentication service is temporarily unavailable. Please try again shortly.');
+            setErrorMessage('The sign-in service is temporarily unavailable. Please try again shortly.');
             break;
           default:
-            setErrorMessage(err.message || 'Registration failed. Please check your details and try again.');
+            setErrorMessage(err.message || 'Unable to create account. Please check your details and try again.');
         }
       } else {
         setErrorMessage('Unable to connect to the SecurePay server. Please check your connection.');
@@ -132,23 +132,19 @@ export const RegisterPage: React.FC = () => {
             </div>
 
             <h1 className="text-2xl font-bold tracking-tight text-foreground">
-              Check your inbox
+              Check your email
             </h1>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-              We sent an email verification link to{' '}
-              <span className="font-semibold text-foreground">{successData.email}</span>.
-            </p>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Please click the verification link in your email to activate your SecurePay account before signing in.
+              We sent a link to <span className="font-semibold text-foreground">{successData.email}</span>. Open it to verify your account, then sign in.
             </p>
 
             {/* Development-only Mailpit helper */}
             {import.meta.env.DEV && (
               <div className="mt-6 p-4 rounded-xl bg-surface border border-border/80 text-left">
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-primary">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-primary">
                     <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
-                    Local Development Environment
+                    Open mailbox (development)
                   </div>
                   <a
                     href="http://localhost:8025"
@@ -156,12 +152,12 @@ export const RegisterPage: React.FC = () => {
                     rel="noreferrer"
                     className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
                   >
-                    Open Mailpit Web UI
+                    Open mailbox
                     <ExternalLink className="h-3 w-3" />
                   </a>
                 </div>
                 <p className="mt-1.5 text-xs text-muted-foreground">
-                  Verification emails are captured locally by Mailpit. Open Mailpit to verify your address with one click.
+                  Verification emails are sent to your local mailbox during development.
                 </p>
               </div>
             )}
@@ -169,8 +165,7 @@ export const RegisterPage: React.FC = () => {
             <div className="mt-8 flex flex-col gap-3">
               <Link to="/login" className="w-full">
                 <Button size="lg" className="w-full">
-                  Proceed to Sign In
-                  <ArrowRight className="ml-2 h-4 w-4" />
+                  Sign in
                 </Button>
               </Link>
               <Link to="/" className="w-full">
@@ -193,20 +188,16 @@ export const RegisterPage: React.FC = () => {
       {/* Brand Header */}
       <div className="mb-6 text-center relative z-10">
         <Link to="/" className="inline-flex items-center gap-2.5 mb-2 group">
-          <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-soft group-hover:scale-105 transition-transform">
-            SP
-          </div>
-          <span className="text-xl font-bold tracking-tight text-foreground">SecurePay</span>
+          <Logo size={40} showWordmark={true} />
         </Link>
-        <p className="text-sm text-muted-foreground">Test-mode digital payment and wallet platform</p>
       </div>
 
       <Card className="w-full max-w-lg shadow-card relative z-10 border-border/80">
         <CardContent className="pt-8 pb-8 px-6 sm:px-8">
           <div className="mb-6">
-            <h1 className="text-2xl font-bold tracking-tight text-foreground">Create a test account</h1>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground">Create your account</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Select your role and enter your details to initialize your simulated account.
+              Choose an account type and enter your details to get started.
             </p>
           </div>
 
@@ -248,9 +239,9 @@ export const RegisterPage: React.FC = () => {
                       <CheckCircle2 className="h-4 w-4 text-primary" />
                     )}
                   </div>
-                  <span className="text-sm font-semibold text-foreground">Customer</span>
+                  <span className="text-sm font-semibold text-foreground">Personal</span>
                   <span className="text-xs text-muted-foreground mt-0.5">
-                    Personal wallet, P2P transfers & top-up
+                    Send and receive money, pay businesses
                   </span>
                 </button>
 
@@ -279,9 +270,9 @@ export const RegisterPage: React.FC = () => {
                       <CheckCircle2 className="h-4 w-4 text-primary" />
                     )}
                   </div>
-                  <span className="text-sm font-semibold text-foreground">Merchant</span>
+                  <span className="text-sm font-semibold text-foreground">Business</span>
                   <span className="text-xs text-muted-foreground mt-0.5">
-                    Payment requests, customer payments &amp; refunds
+                    Accept payments and manage refunds
                   </span>
                 </button>
               </div>
@@ -388,7 +379,7 @@ export const RegisterPage: React.FC = () => {
               isLoading={isSubmitting}
               disabled={isSubmitting || !passwordEval.allSatisfied}
             >
-              Register {accountType === 'CUSTOMER' ? 'Customer' : 'Merchant'} Account
+              Create account
             </Button>
           </form>
 

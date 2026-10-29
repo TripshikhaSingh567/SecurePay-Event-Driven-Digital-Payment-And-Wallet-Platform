@@ -36,7 +36,7 @@ describe('ProtectedRoute component', () => {
       </MemoryRouter>
     );
 
-    expect(screen.getByText(/Verifying SecurePay session/i)).toBeInTheDocument();
+    expect(screen.getByText(/Signing you in/i)).toBeInTheDocument();
     expect(screen.queryByText('Protected Content')).not.toBeInTheDocument();
   });
 

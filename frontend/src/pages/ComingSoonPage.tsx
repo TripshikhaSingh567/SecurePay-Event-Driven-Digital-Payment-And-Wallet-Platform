@@ -29,7 +29,7 @@ export const ComingSoonPage: React.FC<ComingSoonPageProps> = ({
 
           <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-surface border border-border text-muted-foreground mb-3">
             <Layers className="h-3.5 w-3.5 text-primary" />
-            <span>Planned for {phase}</span>
+            <span>Planned feature</span>
           </div>
 
           <h2 className="text-2xl font-bold tracking-tight text-foreground">

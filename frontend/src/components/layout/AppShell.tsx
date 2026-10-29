@@ -9,9 +9,9 @@ import {
   X,
   LucideIcon,
   ChevronRight,
-  ShieldCheck,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { Logo } from '@/components/brand/Logo';
 import { NotificationBell } from '@/components/notifications/NotificationBell';
 
 export interface NavItem {
@@ -64,6 +64,9 @@ export const AppShell: React.FC<AppShellProps> = ({
   const baseRoute: '/app' | '/merchant' | '/admin' =
     roleTitle === 'Merchant' ? '/merchant' : roleTitle === 'Admin' ? '/admin' : '/app';
 
+  const roleCaption =
+    roleTitle === 'Customer' ? 'Personal' : roleTitle === 'Merchant' ? 'Business' : 'Admin';
+
   const currentNavItem = navItems.find((item) => item.path === location.pathname);
 
   return (
@@ -87,17 +90,7 @@ export const AppShell: React.FC<AppShellProps> = ({
         {/* Brand / Logo */}
         <div className="h-16 px-6 border-b border-border/80 flex items-center justify-between">
           <Link to="/" className="flex items-center gap-2.5 group">
-            <div className="h-8 w-8 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-soft">
-              SP
-            </div>
-            <div>
-              <span className="text-base font-bold tracking-tight text-foreground block leading-tight">
-                SecurePay
-              </span>
-              <span className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wider block">
-                {roleTitle} Portal
-              </span>
-            </div>
+            <Logo size={32} showWordmark={true} caption={roleCaption} />
           </Link>
           <button
             type="button"
@@ -150,14 +143,6 @@ export const AppShell: React.FC<AppShellProps> = ({
             );
           })}
         </nav>
-
-        {/* Sidebar Footer Info */}
-        <div className="p-4 border-t border-border/80 bg-surface/40">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck className="h-4 w-4 text-emerald-600 shrink-0" />
-            <span className="truncate">Test-Mode Platform • Minor Units</span>
-          </div>
-        </div>
       </aside>
 
       {/* Main Content Layout */}
@@ -176,7 +161,7 @@ export const AppShell: React.FC<AppShellProps> = ({
 
             {/* Breadcrumbs */}
             <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground">
-              <span>{roleTitle}</span>
+              <span>{roleCaption}</span>
               <ChevronRight className="h-3.5 w-3.5 opacity-60" />
               <span className="text-foreground font-semibold">
                 {currentNavItem?.label || 'Dashboard'}
@@ -217,7 +202,7 @@ export const AppShell: React.FC<AppShellProps> = ({
                     <p className="text-[11px] text-muted-foreground truncate">{profile?.email}</p>
                     <div className="mt-1.5">
                       <Badge variant={roleBadgeVariant}>
-                        {roleTitle} Role
+                        {roleCaption} account
                       </Badge>
                     </div>
                   </div>

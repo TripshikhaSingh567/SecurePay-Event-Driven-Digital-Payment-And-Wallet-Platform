@@ -1,6 +1,7 @@
 /**
- * Password Rule Validator matching SecurePay Keycloak Realm Policy:
- * length(10) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and notUsername
+ * Password Rule Validator for SecurePay account security policy:
+ * At least 10 characters, an uppercase letter, a lowercase letter, a number, a special character,
+ * and does not contain the email address local part.
  */
 
 export interface PasswordRuleResult {
@@ -38,11 +39,11 @@ export function evaluatePassword(password: string, email = ''): PasswordEvaluati
 
   const rules: PasswordRuleResult[] = [
     { id: 'length', label: 'At least 10 characters', satisfied: hasMinLength },
-    { id: 'uppercase', label: 'At least one uppercase letter (A-Z)', satisfied: hasUppercase },
-    { id: 'lowercase', label: 'At least one lowercase letter (a-z)', satisfied: hasLowercase },
-    { id: 'digit', label: 'At least one number (0-9)', satisfied: hasDigit },
-    { id: 'special', label: 'At least one special character (!@#$%^&*)', satisfied: hasSpecialChar },
-    { id: 'notEmail', label: 'Does not contain your email name', satisfied: notEmailName },
+    { id: 'uppercase', label: 'An uppercase letter', satisfied: hasUppercase },
+    { id: 'lowercase', label: 'A lowercase letter', satisfied: hasLowercase },
+    { id: 'digit', label: 'A number', satisfied: hasDigit },
+    { id: 'special', label: 'A special character', satisfied: hasSpecialChar },
+    { id: 'notEmail', label: 'Does not contain your email', satisfied: notEmailName },
   ];
 
   const satisfiedCount = rules.filter(r => r.satisfied).length;

@@ -5,6 +5,7 @@ import { identityApi } from '@/api/client';
 import { useAuth } from '@/auth/AuthContext';
 import { Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/Button';
+import { Logo } from '@/components/brand/Logo';
 
 export const AuthCallbackPage: React.FC = () => {
   const navigate = useNavigate();
@@ -20,7 +21,7 @@ export const AuthCallbackPage: React.FC = () => {
       try {
         const user = await handleCallback();
         if (!user || !user.access_token) {
-          throw new Error('No access token received from authentication provider');
+          throw new Error('Unable to complete sign-in. Please try again.');
         }
 
         // Fetch user profile from backend /api/me
@@ -45,7 +46,7 @@ export const AuthCallbackPage: React.FC = () => {
         }
       } catch (err: unknown) {
         console.error('Authentication callback failed:', err);
-        const message = err instanceof Error ? err.message : 'An unexpected error occurred during sign-in';
+        const message = err instanceof Error ? err.message : 'Unable to complete sign-in. Please try again.';
         setError(message);
       }
     }
@@ -60,7 +61,7 @@ export const AuthCallbackPage: React.FC = () => {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-destructive-subtle text-destructive mb-4">
             <AlertCircle className="h-6 w-6" />
           </div>
-          <h2 className="text-xl font-bold text-foreground">Authentication Failed</h2>
+          <h2 className="text-xl font-bold text-foreground">Unable to sign in</h2>
           <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
             {error}
           </p>
@@ -79,16 +80,11 @@ export const AuthCallbackPage: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center bg-surface p-4 text-center">
-      <div className="h-12 w-12 rounded-2xl bg-primary flex items-center justify-center text-primary-foreground font-bold shadow-soft mb-4">
-        SP
-      </div>
+      <Logo size={48} showWordmark={true} className="mb-6 justify-center" />
       <div className="flex items-center gap-2.5 text-base font-semibold text-foreground">
         <Loader2 className="h-5 w-5 animate-spin text-primary" />
-        <span>Completing SecurePay sign-in...</span>
+        <span>Signing you in...</span>
       </div>
-      <p className="mt-2 text-xs text-muted-foreground">
-        Setting up your secure in-memory session.
-      </p>
     </div>
   );
 };
