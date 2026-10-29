@@ -16,10 +16,9 @@ import {
   Radio,
   Send,
   AlertOctagon,
-
-  Server,
   Clock,
   Layers,
+  ChevronDown,
 } from 'lucide-react';
 
 export const AdminHealthPage: React.FC = () => {
@@ -42,29 +41,40 @@ export const AdminHealthPage: React.FC = () => {
     retry: 2,
   });
 
-  const renderStatusBadge = (status: 'UP' | 'DEGRADED' | 'DOWN' | string) => {
+  const mapStatusBadge = (status: 'Healthy' | 'Busy' | 'Attention needed' | 'Offline') => {
     switch (status) {
-      case 'UP':
+      case 'Healthy':
         return (
           <Badge variant="successful" statusDot>
-            UP
+            Healthy
           </Badge>
         );
-      case 'DEGRADED':
+      case 'Busy':
+        return (
+          <Badge variant="pending" statusDot>
+            Busy
+          </Badge>
+        );
+      case 'Attention needed':
         return (
           <Badge variant="held" statusDot>
-            DEGRADED
+            Attention needed
           </Badge>
         );
-      case 'DOWN':
+      case 'Offline':
+      default:
         return (
           <Badge variant="failed" statusDot>
-            DOWN
+            Offline
           </Badge>
         );
-      default:
-        return <Badge variant="outline">{status}</Badge>;
     }
+  };
+
+  const getSystemStatus = (status?: string): 'Healthy' | 'Attention needed' | 'Offline' => {
+    if (status === 'UP') return 'Healthy';
+    if (status === 'DEGRADED') return 'Attention needed';
+    return 'Offline';
   };
 
   return (
@@ -74,10 +84,10 @@ export const AdminHealthPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Activity className="h-6 w-6 text-primary" />
-            System Health &amp; Telemetry
+            System status
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Real-time component statuses, transactional outbox backlog, and operational latency indicators. Auto-refreshes every 30s.
+            Operational status, messaging health, and background activity.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -87,9 +97,6 @@ export const AdminHealthPage: React.FC = () => {
               Updated {formatRelativeTime(new Date(dataUpdatedAt).toISOString())}
             </span>
           )}
-          <Badge variant="failed" statusDot>
-            ROLE_ADMIN
-          </Badge>
           <Button
             size="sm"
             variant="outline"
@@ -105,8 +112,8 @@ export const AdminHealthPage: React.FC = () => {
       {/* Main Content */}
       {isError ? (
         <ErrorCard
-          title="Failed to retrieve system health"
-          message={error?.message || 'Could not connect to health telemetry service.'}
+          title="Failed to retrieve system status"
+          message={error?.message || 'Could not connect to system status service. Please try again.'}
           correlationId={error?.correlationId}
           onRetry={() => refetch()}
         />
@@ -144,15 +151,15 @@ export const AdminHealthPage: React.FC = () => {
                         : 'bg-red-100 text-red-700'
                     }`}
                   >
-                    <Server className="h-6 w-6" />
+                    <Activity className="h-6 w-6" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h2 className="text-lg font-bold text-foreground">SecurePay Platform Status</h2>
-                      {renderStatusBadge(health.status)}
+                      <h2 className="text-lg font-bold text-foreground">SecurePay platform status</h2>
+                      {mapStatusBadge(getSystemStatus(health.status))}
                     </div>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      Application Version {health.system.version} &bull; Uptime:{' '}
+                      Uptime:{' '}
                       <span className="font-semibold text-foreground">
                         {formatDuration(health.system.uptimeSeconds)}
                       </span>
@@ -160,8 +167,8 @@ export const AdminHealthPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="text-xs font-mono text-muted-foreground bg-surface px-3 py-1.5 rounded-xl border border-border">
-                  PID / Host: JVM 21 &bull; Boot 4.1
+                <div className="text-xs text-muted-foreground bg-surface px-3 py-1.5 rounded-xl border border-border">
+                  Platform version {health.system.version}
                 </div>
               </div>
             </CardContent>
@@ -169,154 +176,253 @@ export const AdminHealthPage: React.FC = () => {
 
           {/* Component Checks Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {/* Database Component */}
+            {/* 1. Database Card */}
             <Card className="border-border">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Database className="h-4 w-4 text-primary" />
-                    <CardTitle className="text-base">PostgreSQL Database</CardTitle>
+                    <CardTitle className="text-base">Database</CardTitle>
                   </div>
-                  {renderStatusBadge(health.database.status)}
+                  {mapStatusBadge(
+                    health.database.status === 'UP'
+                      ? 'Healthy'
+                      : health.database.status === 'DEGRADED'
+                      ? 'Attention needed'
+                      : 'Offline'
+                  )}
                 </div>
-                <CardDescription>Connection pool &amp; read/write ping</CardDescription>
+                <CardDescription>Stores accounts, wallets, payments, and settings.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2 text-xs pt-1">
-                <div className="flex justify-between items-center py-1 border-b border-border">
-                  <span className="text-muted-foreground">Ping Latency</span>
-                  <span className="font-bold tabular-nums text-foreground">
-                    {health.database.latencyMs !== undefined ? `${health.database.latencyMs} ms` : '—'}
+              <CardContent className="space-y-3 text-xs pt-1">
+                <div className="p-2.5 rounded-lg bg-surface border border-border text-xs">
+                  <span className="text-muted-foreground block">Status</span>
+                  <span className="font-semibold text-foreground">
+                    {health.database.status === 'UP' ? 'Connected and operational' : health.database.status}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-1">
-                  <span className="text-muted-foreground">Diagnostics</span>
-                  <span className="font-medium text-foreground">{health.database.details || 'Active'}</span>
-                </div>
+
+                {/* Technical details expandable */}
+                <details className="group pt-2 border-t border-border">
+                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground flex items-center justify-between list-none">
+                    <span>Technical details</span>
+                    <ChevronDown className="h-3.5 w-3.5 group-open:rotate-180 transition-transform" />
+                  </summary>
+                  <div className="mt-2 space-y-1.5 text-[11px] font-mono text-muted-foreground bg-surface p-2.5 rounded-lg border border-border">
+                    <div className="flex justify-between">
+                      <span>Engine:</span>
+                      <span className="text-foreground">PostgreSQL</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Ping latency:</span>
+                      <span className="text-foreground">
+                        {health.database.latencyMs !== undefined ? `${health.database.latencyMs} ms` : '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Diagnostics:</span>
+                      <span className="text-foreground">{health.database.details || 'Active'}</span>
+                    </div>
+                  </div>
+                </details>
               </CardContent>
             </Card>
 
-            {/* Kafka Component */}
+            {/* 2. Message queue Card */}
             <Card className="border-border">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Radio className="h-4 w-4 text-primary" />
-                    <CardTitle className="text-base">Kafka Cluster (KRaft)</CardTitle>
+                    <CardTitle className="text-base">Message queue</CardTitle>
                   </div>
-                  {renderStatusBadge(health.kafka.status)}
+                  {mapStatusBadge(
+                    health.kafka.status === 'UP'
+                      ? 'Healthy'
+                      : health.kafka.status === 'DEGRADED'
+                      ? 'Attention needed'
+                      : 'Offline'
+                  )}
                 </div>
-                <CardDescription>Broker cluster connection &amp; describe API</CardDescription>
+                <CardDescription>Coordinates background processing and notifications.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2 text-xs pt-1">
-                <div className="flex justify-between items-center py-1 border-b border-border">
-                  <span className="text-muted-foreground">Cluster Ping Latency</span>
-                  <span className="font-bold tabular-nums text-foreground">
-                    {health.kafka.latencyMs !== undefined ? `${health.kafka.latencyMs} ms` : '—'}
+              <CardContent className="space-y-3 text-xs pt-1">
+                <div className="p-2.5 rounded-lg bg-surface border border-border text-xs">
+                  <span className="text-muted-foreground block">Status</span>
+                  <span className="font-semibold text-foreground">
+                    {health.kafka.status === 'UP' ? 'Connected and operational' : health.kafka.status}
                   </span>
                 </div>
-                <div className="flex justify-between items-center py-1">
-                  <span className="text-muted-foreground">Brokers Connected</span>
-                  <span className="font-medium text-foreground">{health.kafka.details || 'Connected'}</span>
-                </div>
+
+                {/* Technical details expandable */}
+                <details className="group pt-2 border-t border-border">
+                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground flex items-center justify-between list-none">
+                    <span>Technical details</span>
+                    <ChevronDown className="h-3.5 w-3.5 group-open:rotate-180 transition-transform" />
+                  </summary>
+                  <div className="mt-2 space-y-1.5 text-[11px] font-mono text-muted-foreground bg-surface p-2.5 rounded-lg border border-border">
+                    <div className="flex justify-between">
+                      <span>Engine:</span>
+                      <span className="text-foreground">Kafka (KRaft)</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Cluster latency:</span>
+                      <span className="text-foreground">
+                        {health.kafka.latencyMs !== undefined ? `${health.kafka.latencyMs} ms` : '—'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Brokers:</span>
+                      <span className="text-foreground">{health.kafka.details || 'Connected'}</span>
+                    </div>
+                  </div>
+                </details>
               </CardContent>
             </Card>
 
-            {/* Outbox Backlog */}
+            {/* 3. Pending events Card */}
             <Card className="border-border">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Send className="h-4 w-4 text-primary" />
-                    <CardTitle className="text-base">Transactional Outbox</CardTitle>
+                    <CardTitle className="text-base">Pending events</CardTitle>
                   </div>
-                  {renderStatusBadge(health.outbox.status)}
+                  {mapStatusBadge(
+                    health.outbox.failedCount > 0
+                      ? 'Attention needed'
+                      : health.outbox.unsentCount > 100
+                      ? 'Busy'
+                      : health.outbox.status === 'UP'
+                      ? 'Healthy'
+                      : 'Offline'
+                  )}
                 </div>
-                <CardDescription>Asynchronous publisher queue &amp; backlog</CardDescription>
+                <CardDescription>Events waiting to be delivered to background workers.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2 text-xs pt-1">
-                <div className="flex justify-between items-center py-1 border-b border-border">
-                  <span className="text-muted-foreground">Unpublished Events</span>
-                  <span className="font-bold tabular-nums text-foreground">
-                    {health.outbox.unsentCount}
-                  </span>
+              <CardContent className="space-y-3 text-xs pt-1">
+                <div className="grid grid-cols-2 gap-2 text-xs">
+                  <div className="p-2.5 rounded-lg bg-surface border border-border">
+                    <span className="text-muted-foreground block font-medium">Waiting</span>
+                    <span className="font-bold text-base text-foreground tabular-nums">
+                      {health.outbox.unsentCount}
+                    </span>
+                  </div>
+                  <div className="p-2.5 rounded-lg bg-surface border border-border">
+                    <span className="text-muted-foreground block font-medium">Failed</span>
+                    <span
+                      className={`font-bold text-base tabular-nums ${
+                        health.outbox.failedCount > 0 ? 'text-red-600' : 'text-foreground'
+                      }`}
+                    >
+                      {health.outbox.failedCount}
+                    </span>
+                  </div>
                 </div>
-                <div className="flex justify-between items-center py-1 border-b border-border">
-                  <span className="text-muted-foreground">Failed (Retry &ge; 5)</span>
-                  <span
-                    className={`font-bold tabular-nums ${
-                      health.outbox.failedCount > 0 ? 'text-red-600' : 'text-foreground'
-                    }`}
-                  >
-                    {health.outbox.failedCount}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center py-1">
-                  <span className="text-muted-foreground">Oldest Unpublished Age</span>
-                  <span className="font-medium text-foreground">
-                    {health.outbox.oldestAgeSeconds != null
-                      ? formatDuration(health.outbox.oldestAgeSeconds)
-                      : 'None (Queue clear)'}
-                  </span>
-                </div>
+
+                {/* Technical details expandable */}
+                <details className="group pt-2 border-t border-border">
+                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground flex items-center justify-between list-none">
+                    <span>Technical details</span>
+                    <ChevronDown className="h-3.5 w-3.5 group-open:rotate-180 transition-transform" />
+                  </summary>
+                  <div className="mt-2 space-y-1.5 text-[11px] font-mono text-muted-foreground bg-surface p-2.5 rounded-lg border border-border">
+                    <div className="flex justify-between">
+                      <span>Publisher queue:</span>
+                      <span className="text-foreground">Transactional outbox</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Unsent events:</span>
+                      <span className="text-foreground">{health.outbox.unsentCount}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Failed (retry &ge; 5):</span>
+                      <span className="text-foreground">{health.outbox.failedCount}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Oldest unpublished:</span>
+                      <span className="text-foreground">
+                        {health.outbox.oldestAgeSeconds != null
+                          ? formatDuration(health.outbox.oldestAgeSeconds)
+                          : 'Queue clear'}
+                      </span>
+                    </div>
+                  </div>
+                </details>
               </CardContent>
             </Card>
 
-            {/* Dead Letter Queue */}
+            {/* 4. Failed events Card */}
             <Card className="border-border">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <AlertOctagon className="h-4 w-4 text-primary" />
-                    <CardTitle className="text-base">Dead-Letter Queue</CardTitle>
+                    <CardTitle className="text-base">Failed events</CardTitle>
                   </div>
-                  {renderStatusBadge(health.deadLetter.status)}
+                  {mapStatusBadge(
+                    health.deadLetter.countLast24Hours > 0 ? 'Attention needed' : 'Healthy'
+                  )}
                 </div>
-                <CardDescription>Failed consumer events in last 24 hours</CardDescription>
+                <CardDescription>Events that could not be processed after multiple attempts.</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-2 text-xs pt-1">
-                <div className="flex justify-between items-center py-1 border-b border-border">
-                  <span className="text-muted-foreground">DLQ Count (24h)</span>
+              <CardContent className="space-y-3 text-xs pt-1">
+                <div className="p-2.5 rounded-lg bg-surface border border-border text-xs flex justify-between items-center">
+                  <span className="text-muted-foreground">Failed in last 24h</span>
                   <span
-                    className={`font-bold tabular-nums text-base ${
+                    className={`font-bold tabular-nums text-sm ${
                       health.deadLetter.countLast24Hours > 0 ? 'text-amber-600' : 'text-foreground'
                     }`}
                   >
                     {health.deadLetter.countLast24Hours}
                   </span>
                 </div>
-                <p className="text-muted-foreground text-[11px] pt-1">
-                  Consumers route unprocessable events here via DeadLetterPublishingRecoverer after bounded retries.
-                </p>
+
+                {/* Technical details expandable */}
+                <details className="group pt-2 border-t border-border">
+                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground flex items-center justify-between list-none">
+                    <span>Technical details</span>
+                    <ChevronDown className="h-3.5 w-3.5 group-open:rotate-180 transition-transform" />
+                  </summary>
+                  <div className="mt-2 space-y-1.5 text-[11px] font-mono text-muted-foreground bg-surface p-2.5 rounded-lg border border-border">
+                    <div className="flex justify-between">
+                      <span>Queue handler:</span>
+                      <span className="text-foreground">Dead-letter queue (DLQ)</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Count (24h):</span>
+                      <span className="text-foreground">{health.deadLetter.countLast24Hours}</span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Status:</span>
+                      <span className="text-foreground">{health.deadLetter.status}</span>
+                    </div>
+                  </div>
+                </details>
               </CardContent>
             </Card>
 
-            {/* Operational Signals */}
+            {/* 5. Platform activity Card */}
             <Card className="border-border md:col-span-2">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
                     <Layers className="h-4 w-4 text-primary" />
-                    <CardTitle className="text-base">Operational Financial Signals</CardTitle>
+                    <CardTitle className="text-base">Platform activity</CardTitle>
                   </div>
-                  <Badge variant="outline">Live Engine</Badge>
+                  {mapStatusBadge(
+                    health.operations.heldTransfersCount > 0 ||
+                      health.operations.openFraudAlertsCount > 0
+                      ? 'Attention needed'
+                      : 'Healthy'
+                  )}
                 </div>
-                <CardDescription>Escrow holds, delayed top-ups, and reconciliation background jobs</CardDescription>
+                <CardDescription>Ongoing transfers on hold, delayed top-ups, and review queues.</CardDescription>
               </CardHeader>
               <CardContent className="space-y-3 text-xs pt-1">
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   <div className="p-3 rounded-xl bg-surface border border-border">
-                    <span className="text-muted-foreground block font-medium">Pending Top-ups (&gt;10m)</span>
-                    <span
-                      className={`text-lg font-bold block mt-1 tabular-nums ${
-                        health.operations.pendingTopupsOlderThan10Min > 0 ? 'text-amber-600' : 'text-foreground'
-                      }`}
-                    >
-                      {health.operations.pendingTopupsOlderThan10Min}
-                    </span>
-                  </div>
-
-                  <div className="p-3 rounded-xl bg-surface border border-border">
-                    <span className="text-muted-foreground block font-medium">Held Transfers (Escrow)</span>
+                    <span className="text-muted-foreground block font-medium">Transfers on hold</span>
                     <span
                       className={`text-lg font-bold block mt-1 tabular-nums ${
                         health.operations.heldTransfersCount > 0 ? 'text-amber-600' : 'text-foreground'
@@ -327,7 +433,18 @@ export const AdminHealthPage: React.FC = () => {
                   </div>
 
                   <div className="p-3 rounded-xl bg-surface border border-border">
-                    <span className="text-muted-foreground block font-medium">Open Fraud Reviews</span>
+                    <span className="text-muted-foreground block font-medium">Top-ups waiting (&gt;10m)</span>
+                    <span
+                      className={`text-lg font-bold block mt-1 tabular-nums ${
+                        health.operations.pendingTopupsOlderThan10Min > 0 ? 'text-amber-600' : 'text-foreground'
+                      }`}
+                    >
+                      {health.operations.pendingTopupsOlderThan10Min}
+                    </span>
+                  </div>
+
+                  <div className="p-3 rounded-xl bg-surface border border-border">
+                    <span className="text-muted-foreground block font-medium">Reviews waiting</span>
                     <span
                       className={`text-lg font-bold block mt-1 tabular-nums ${
                         health.operations.openFraudAlertsCount > 0 ? 'text-amber-600' : 'text-foreground'
@@ -338,24 +455,31 @@ export const AdminHealthPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1 text-muted-foreground text-[11px]">
-                  <div className="flex justify-between p-2 rounded-lg bg-surface border border-border">
-                    <span>Last Fraud Engine Evaluation:</span>
-                    <span className="font-medium text-foreground">
-                      {health.operations.lastFraudEvaluationAt
-                        ? formatDateTime(health.operations.lastFraudEvaluationAt)
-                        : 'No recent evaluations'}
-                    </span>
+                {/* Technical details expandable */}
+                <details className="group pt-2 border-t border-border">
+                  <summary className="cursor-pointer text-xs font-semibold text-muted-foreground hover:text-foreground flex items-center justify-between list-none">
+                    <span>Technical details</span>
+                    <ChevronDown className="h-3.5 w-3.5 group-open:rotate-180 transition-transform" />
+                  </summary>
+                  <div className="mt-2 space-y-1.5 text-[11px] font-mono text-muted-foreground bg-surface p-2.5 rounded-lg border border-border">
+                    <div className="flex justify-between">
+                      <span>Last safety evaluation:</span>
+                      <span className="text-foreground">
+                        {health.operations.lastFraudEvaluationAt
+                          ? formatDateTime(health.operations.lastFraudEvaluationAt)
+                          : 'None'}
+                      </span>
+                    </div>
+                    <div className="flex justify-between">
+                      <span>Last reconciliation run:</span>
+                      <span className="text-foreground">
+                        {health.operations.lastReconciliationRunAt
+                          ? formatDateTime(health.operations.lastReconciliationRunAt)
+                          : 'Not yet executed'}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-between p-2 rounded-lg bg-surface border border-border">
-                    <span>Last Top-up Reconciliation Run:</span>
-                    <span className="font-medium text-foreground">
-                      {health.operations.lastReconciliationRunAt
-                        ? formatDateTime(health.operations.lastReconciliationRunAt)
-                        : 'Not yet executed'}
-                    </span>
-                  </div>
-                </div>
+                </details>
               </CardContent>
             </Card>
           </div>

@@ -77,7 +77,7 @@ export const AdminAlertDetailPage: React.FC = () => {
     onSuccess: (updatedAlert) => {
       queryClient.setQueryData(['adminFraudAlertDetail', id], updatedAlert);
       queryClient.invalidateQueries({ queryKey: ['adminFraudAlerts'] });
-      queryClient.invalidateQueries({ queryKey: ['adminFraudMetrics'] });
+      queryClient.invalidateQueries({ queryKey: ['adminMetrics'] });
       setDecisionType(null);
       setDecisionNote('');
       setNoteError(null);
@@ -86,7 +86,7 @@ export const AdminAlertDetailPage: React.FC = () => {
     onError: (err: ApiError) => {
       if (err.status === 409 || err.code === 'ALERT_ALREADY_DECIDED') {
         setConflictMessage(
-          'This alert has already been decided by an administrator. Refreshing latest record.'
+          'This review has already been decided. Refreshing the latest record.'
         );
         refetch();
       } else {
@@ -108,7 +108,7 @@ export const AdminAlertDetailPage: React.FC = () => {
 
     const validation = validateDecisionNote(decisionNote);
     if (!validation.valid) {
-      setNoteError(validation.error || 'A decision note is required.');
+      setNoteError(validation.error || 'A review note is required.');
       return;
     }
 
@@ -131,14 +131,14 @@ export const AdminAlertDetailPage: React.FC = () => {
         return (
           <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
             <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-            HIGH SEVERITY
+            High severity
           </span>
         );
       case 'MEDIUM':
         return (
           <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            MEDIUM SEVERITY
+            Medium severity
           </span>
         );
       case 'LOW':
@@ -146,7 +146,7 @@ export const AdminAlertDetailPage: React.FC = () => {
         return (
           <span className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            LOW SEVERITY
+            Low severity
           </span>
         );
     }
@@ -157,7 +157,7 @@ export const AdminAlertDetailPage: React.FC = () => {
       case 'OPEN':
         return (
           <Badge variant="held" statusDot>
-            Open Review
+            Waiting for review
           </Badge>
         );
       case 'APPROVED':
@@ -169,7 +169,7 @@ export const AdminAlertDetailPage: React.FC = () => {
       case 'REJECTED':
         return (
           <Badge variant="failed" statusDot>
-            Rejected &amp; Reversed
+            Declined
           </Badge>
         );
       default:
@@ -209,13 +209,13 @@ export const AdminAlertDetailPage: React.FC = () => {
           className="inline-flex items-center text-xs font-semibold text-primary hover:underline"
         >
           <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-          Back to Fraud Alerts Queue
+          Back to transfer reviews
         </Link>
         <ErrorCard
-          title="Alert Not Found"
+          title="Review not found"
           message={
             (error as ApiError)?.message ||
-            'Could not find the requested fraud alert or the server returned an error.'
+            'Could not find the requested transfer review. Please try again.'
           }
           correlationId={(error as ApiError)?.correlationId}
           onRetry={() => refetch()}
@@ -234,7 +234,7 @@ export const AdminAlertDetailPage: React.FC = () => {
           </Link>
           <span>/</span>
           <Link to="/admin/alerts" className="hover:text-foreground transition-colors">
-            Fraud Alerts
+            Transfer reviews
           </Link>
           <span>/</span>
           <span className="font-mono text-foreground font-semibold">{alert.id.slice(0, 8)}...</span>
@@ -257,7 +257,7 @@ export const AdminAlertDetailPage: React.FC = () => {
             className="h-7 text-xs"
           >
             <ArrowLeft className="h-3 w-3 mr-1" />
-            Back to Queue
+            Back to reviews
           </Button>
         </div>
       </div>
@@ -279,10 +279,10 @@ export const AdminAlertDetailPage: React.FC = () => {
               {renderStatusBadge(alert.status)}
             </div>
             <h1 className="text-xl font-bold tracking-tight text-foreground">
-              Fraud Alert #{alert.id.slice(0, 8)}
+              Review #{alert.id.slice(0, 8)}
             </h1>
             <p className="text-xs text-muted-foreground mt-0.5">
-              Generated on {new Date(alert.createdAt).toLocaleString('en-IN')}
+              Held on {new Date(alert.createdAt).toLocaleString('en-IN')}
             </p>
           </div>
 
@@ -295,14 +295,14 @@ export const AdminAlertDetailPage: React.FC = () => {
                 disabled={decisionMutation.isPending}
               >
                 <ShieldX className="h-4 w-4 mr-1.5" />
-                Reject &amp; Reverse
+                Decline
               </Button>
               <Button
                 onClick={() => handleOpenDecisionDialog('APPROVE')}
                 disabled={decisionMutation.isPending}
               >
                 <ShieldCheck className="h-4 w-4 mr-1.5" />
-                Approve &amp; Release
+                Approve
               </Button>
             </div>
           )}
@@ -310,41 +310,35 @@ export const AdminAlertDetailPage: React.FC = () => {
 
         <CardContent className="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
           <div className="p-3.5 rounded-xl bg-surface border border-border">
-            <span className="text-muted-foreground block font-medium">Transfer Amount</span>
+            <span className="text-muted-foreground block font-medium">Transfer amount</span>
             <span className="font-extrabold text-lg text-foreground block mt-0.5 tabular-nums">
               {formatINR(alert.amountMinor)}
-            </span>
-            <span className="text-[11px] font-mono text-muted-foreground">
-              {alert.amountMinor.toLocaleString()} paise ({alert.currency})
             </span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-surface border border-border">
-            <span className="text-muted-foreground block font-medium">Calculated Risk Score</span>
+            <span className="text-muted-foreground block font-medium">Risk score</span>
             <span className="font-extrabold text-lg text-foreground block mt-0.5 tabular-nums">
               {alert.riskScore} <span className="text-xs font-normal text-muted-foreground">/ 100</span>
             </span>
             <span className="text-[11px] text-muted-foreground">
-              {alert.riskScore >= 50 ? 'Exceeds review threshold (50)' : 'Below hold threshold'}
+              {alert.riskScore >= 50 ? 'Held for review' : 'Normal level'}
             </span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-surface border border-border">
-            <span className="text-muted-foreground block font-medium">Escrow State</span>
+            <span className="text-muted-foreground block font-medium">Status</span>
             <span className="font-semibold text-sm text-foreground block mt-0.5">
               {alert.status === 'OPEN'
-                ? 'Held in Escrow'
+                ? 'Held for review'
                 : alert.status === 'APPROVED'
-                ? 'Released to Recipient'
-                : 'Reversed to Sender'}
-            </span>
-            <span className="text-[11px] text-muted-foreground font-mono">
-              TRANSFER_HOLD
+                ? 'Approved'
+                : 'Declined (returned to sender)'}
             </span>
           </div>
 
           <div className="p-3.5 rounded-xl bg-surface border border-border">
-            <span className="text-muted-foreground block font-medium">Transaction ID</span>
+            <span className="text-muted-foreground block font-medium">Reference ID</span>
             <div className="flex items-center gap-1.5 mt-1">
               <span className="font-mono text-[11px] text-foreground truncate block">
                 {alert.transactionId}
@@ -354,7 +348,7 @@ export const AdminAlertDetailPage: React.FC = () => {
                 variant="ghost"
                 className="h-5 w-5 p-0 shrink-0 text-muted-foreground hover:text-foreground"
                 onClick={() => handleCopy(alert.transactionId, 'txId')}
-                title="Copy Transaction ID"
+                title="Copy Reference ID"
               >
                 {copiedId === 'txId' ? (
                   <Check className="h-3 w-3 text-emerald-600" />
@@ -374,23 +368,17 @@ export const AdminAlertDetailPage: React.FC = () => {
           <CardHeader className="pb-3 border-b border-border/60">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <User className="h-4 w-4 text-primary" />
-              Sender Profile
+              Sender
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-4 space-y-3 text-xs">
             <div className="flex justify-between py-1 border-b border-border">
-              <span className="text-muted-foreground font-medium">Sender Name</span>
+              <span className="text-muted-foreground font-medium">Name</span>
               <span className="font-semibold text-foreground">{alert.senderName}</span>
             </div>
-            <div className="flex justify-between py-1 border-b border-border">
-              <span className="text-muted-foreground font-medium">Masked Email</span>
-              <span className="font-mono text-foreground">{alert.senderEmailMasked}</span>
-            </div>
             <div className="flex justify-between py-1">
-              <span className="text-muted-foreground font-medium">Sender User ID</span>
-              <span className="font-mono text-[11px] text-muted-foreground truncate max-w-[180px]">
-                {alert.senderUserId}
-              </span>
+              <span className="text-muted-foreground font-medium">Email</span>
+              <span className="font-mono text-foreground">{alert.senderEmailMasked}</span>
             </div>
           </CardContent>
         </Card>
@@ -400,23 +388,17 @@ export const AdminAlertDetailPage: React.FC = () => {
           <CardHeader className="pb-3 border-b border-border/60">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <User className="h-4 w-4 text-emerald-600" />
-              Recipient Profile
+              Recipient
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-4 space-y-3 text-xs">
             <div className="flex justify-between py-1 border-b border-border">
-              <span className="text-muted-foreground font-medium">Recipient Name</span>
+              <span className="text-muted-foreground font-medium">Name</span>
               <span className="font-semibold text-foreground">{alert.recipientName}</span>
             </div>
-            <div className="flex justify-between py-1 border-b border-border">
-              <span className="text-muted-foreground font-medium">Masked Email</span>
-              <span className="font-mono text-foreground">{alert.recipientEmailMasked}</span>
-            </div>
             <div className="flex justify-between py-1">
-              <span className="text-muted-foreground font-medium">Recipient User ID</span>
-              <span className="font-mono text-[11px] text-muted-foreground truncate max-w-[180px]">
-                {alert.recipientUserId}
-              </span>
+              <span className="text-muted-foreground font-medium">Email</span>
+              <span className="font-mono text-foreground">{alert.recipientEmailMasked}</span>
             </div>
           </CardContent>
         </Card>
@@ -427,37 +409,37 @@ export const AdminAlertDetailPage: React.FC = () => {
         <CardHeader className="border-b border-border/60">
           <CardTitle className="text-base flex items-center gap-2">
             <ShieldAlert className="h-4 w-4 text-amber-500" />
-            Triggered Fraud Rules Breakdown
+            Safety checks triggered
           </CardTitle>
           <CardDescription>
-            Deterministic rules evaluated by the Kafka fraud consumer at transaction hold time.
+            Checks evaluated when this transfer was held.
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {triggeredRulesList.length === 0 ? (
             <div className="p-6 text-center text-xs text-muted-foreground">
-              No individual rules triggered.
+              No specific safety rules were flagged.
             </div>
           ) : (
             <div className="divide-y divide-border">
               {triggeredRulesList.map((rule, idx) => (
                 <div key={idx} className="p-4 flex items-start justify-between gap-4">
                   <div className="space-y-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-mono font-bold text-xs bg-surface border border-border px-2 py-0.5 rounded text-foreground">
+                    <p className="text-sm font-semibold text-foreground">
+                      {rule.explanation || 'Safety check triggered'}
+                    </p>
+                    <div className="flex items-center gap-2 pt-0.5">
+                      <span className="font-mono text-[11px] text-muted-foreground bg-surface border border-border px-1.5 py-0.5 rounded">
                         {rule.code}
                       </span>
                     </div>
-                    <p className="text-xs text-muted-foreground leading-relaxed pt-0.5">
-                      {rule.explanation}
-                    </p>
                   </div>
                   <div className="shrink-0 text-right">
                     <span className="font-bold text-sm text-amber-600 tabular-nums">
                       +{rule.points} pts
                     </span>
                     <span className="text-[10px] text-muted-foreground block font-medium">
-                      Risk Contribution
+                      Risk score
                     </span>
                   </div>
                 </div>
@@ -473,23 +455,17 @@ export const AdminAlertDetailPage: React.FC = () => {
           <CardHeader className="pb-3 border-b border-border/60">
             <CardTitle className="text-sm font-semibold flex items-center gap-2">
               <Clock className="h-4 w-4 text-primary" />
-              Administrative Decision Audit Record
+              Decision record
             </CardTitle>
           </CardHeader>
           <CardContent className="pt-4 space-y-3 text-xs">
             <div className="flex justify-between py-1 border-b border-border">
-              <span className="text-muted-foreground font-medium">Outcome Decision</span>
+              <span className="text-muted-foreground font-medium">Decision</span>
               <span>{renderStatusBadge(alert.status)}</span>
             </div>
-            {alert.decidedBy && (
-              <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground font-medium">Decided By (Admin ID)</span>
-                <span className="font-mono text-[11px] text-foreground">{alert.decidedBy}</span>
-              </div>
-            )}
             {alert.decidedAt && (
               <div className="flex justify-between py-1 border-b border-border">
-                <span className="text-muted-foreground font-medium">Decision Timestamp</span>
+                <span className="text-muted-foreground font-medium">Date</span>
                 <span className="text-foreground">
                   {new Date(alert.decidedAt).toLocaleString('en-IN', {
                     dateStyle: 'medium',
@@ -499,16 +475,16 @@ export const AdminAlertDetailPage: React.FC = () => {
               </div>
             )}
             <div className="py-1 space-y-1">
-              <span className="text-muted-foreground font-medium block">Decision Note</span>
-              <div className="p-3 rounded-xl bg-surface border border-border text-foreground font-mono text-xs leading-relaxed">
-                {alert.decisionNote || 'No decision note recorded.'}
+              <span className="text-muted-foreground font-medium block">Review note</span>
+              <div className="p-3 rounded-xl bg-surface border border-border text-foreground text-xs leading-relaxed">
+                {alert.decisionNote || 'No review note recorded.'}
               </div>
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* Decision Dialog (Approve or Reject) */}
+      {/* Decision Dialog (Approve or Decline) */}
       <Dialog
         open={Boolean(decisionType)}
         onOpenChange={(open) => {
@@ -520,13 +496,13 @@ export const AdminAlertDetailPage: React.FC = () => {
         }}
         title={
           decisionType === 'APPROVE'
-            ? 'Approve Held Transfer'
-            : 'Reject & Reverse Held Transfer'
+            ? 'Approve transfer'
+            : 'Decline transfer'
         }
         description={
           decisionType === 'APPROVE'
-            ? 'Confirm release of funds to recipient.'
-            : 'Confirm rejection and return of funds to sender.'
+            ? 'Release funds to the recipient.'
+            : 'Return funds to the sender.'
         }
       >
         <form onSubmit={handleSubmitDecision} className="space-y-4">
@@ -540,13 +516,13 @@ export const AdminAlertDetailPage: React.FC = () => {
           >
             <p className="font-semibold">
               {decisionType === 'APPROVE'
-                ? 'Financial Consequence: Transfer Completion'
-                : 'Financial Consequence: Transfer Reversal'}
+                ? 'Action: Approve and release'
+                : 'Action: Decline and return'}
             </p>
             <p className="leading-relaxed opacity-90">
               {decisionType === 'APPROVE'
-                ? 'Approving this alert moves held funds from TRANSFER_HOLD to the recipient wallet. A balanced journal entry will be committed and the transaction marked SUCCESSFUL.'
-                : 'Rejecting this alert reverses held funds from TRANSFER_HOLD back to the sender wallet. A reversing journal entry will be committed and the transaction marked REVERSED.'}
+                ? 'Approving releases the held funds directly to the recipient wallet.'
+                : 'Declining returns the held funds back to the sender wallet.'}
             </p>
           </div>
 
@@ -554,7 +530,7 @@ export const AdminAlertDetailPage: React.FC = () => {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs">
               <label htmlFor="admin-decision-note" className="font-semibold text-foreground">
-                Administrative Decision Note <span className="text-destructive">*</span>
+                Review note (required) <span className="text-destructive">*</span>
               </label>
               <span className="text-muted-foreground">{decisionNote.length} / 500</span>
             </div>
@@ -565,8 +541,8 @@ export const AdminAlertDetailPage: React.FC = () => {
               required
               placeholder={
                 decisionType === 'APPROVE'
-                  ? 'e.g. Identity verified via telephone verification. Approved.'
-                  : 'e.g. Suspected unauthorized account takeover. Transfer rejected and hold reversed.'
+                  ? 'e.g. Identity confirmed with customer. Approved.'
+                  : 'e.g. Unusual transfer confirmed unauthorized. Declined.'
               }
               value={decisionNote}
               onChange={(e) => {
@@ -600,12 +576,12 @@ export const AdminAlertDetailPage: React.FC = () => {
               {decisionMutation.isPending ? (
                 <>
                   <RefreshCw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  Recording Decision...
+                  Saving...
                 </>
               ) : decisionType === 'APPROVE' ? (
-                'Confirm Approval'
+                'Approve'
               ) : (
-                'Confirm Rejection'
+                'Decline'
               )}
             </Button>
           </div>

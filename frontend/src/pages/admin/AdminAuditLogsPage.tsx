@@ -4,10 +4,9 @@ import { useAuth } from '@/auth/AuthContext';
 import { adminAuditLogsApi, AdminAuditLogItem, ApiError } from '@/api/client';
 import { normalizePage } from '@/lib/pagination';
 import { formatDateTime } from '@/lib/time';
-import { sanitizeAndFormatDetails } from '@/lib/auditSanitizer';
+import { sanitizeAndFormatDetails, formatAuditAction } from '@/lib/auditSanitizer';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
-import { Badge } from '@/components/ui/Badge';
 import { Dialog } from '@/components/ui/Dialog';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { ErrorCard } from '@/components/ui/ErrorCard';
@@ -90,6 +89,22 @@ export const AdminAuditLogsPage: React.FC = () => {
     setPage(0);
   };
 
+  const formatOutcomeBadge = (outcome: string) => {
+    const isSuccess = outcome === 'SUCCESS';
+    const label = isSuccess ? 'Successful' : outcome === 'DENIED' ? 'Denied' : 'Failed';
+    return (
+      <span
+        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
+          isSuccess
+            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+            : 'bg-red-50 text-red-700 border border-red-200'
+        }`}
+      >
+        {label}
+      </span>
+    );
+  };
+
   return (
     <div className="space-y-6 animate-in fade-in-50">
       {/* Header */}
@@ -97,16 +112,13 @@ export const AdminAuditLogsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <FileText className="h-6 w-6 text-primary" />
-            Platform Audit Trail
+            Activity log
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Tamper-evident, trigger-protected security ledger of all platform administrative and financial actions.
+            Security and activity log of all account and money actions.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="failed" statusDot>
-            ROLE_ADMIN
-          </Badge>
           <Button
             size="sm"
             variant="outline"
@@ -125,7 +137,7 @@ export const AdminAuditLogsPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
             {/* Resource Type */}
             <div>
-              <label className="block text-muted-foreground font-medium mb-1">Resource Type</label>
+              <label className="block text-muted-foreground font-medium mb-1">Resource</label>
               <select
                 value={resourceTypeFilter}
                 onChange={(e) => {
@@ -134,12 +146,12 @@ export const AdminAuditLogsPage: React.FC = () => {
                 }}
                 className="w-full px-2.5 py-1.5 rounded-xl border border-input bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
-                <option value="ALL">All Resource Types</option>
-                <option value="TRANSACTION">TRANSACTION</option>
-                <option value="USER">USER</option>
-                <option value="FRAUD_ALERT">FRAUD_ALERT</option>
-                <option value="CONFIG">CONFIG</option>
-                <option value="WALLET">WALLET</option>
+                <option value="ALL">All resources</option>
+                <option value="TRANSACTION">Transfer &amp; payment</option>
+                <option value="USER">User account</option>
+                <option value="FRAUD_ALERT">Transfer review</option>
+                <option value="CONFIG">Settings</option>
+                <option value="WALLET">Wallet</option>
               </select>
             </div>
 
@@ -154,16 +166,16 @@ export const AdminAuditLogsPage: React.FC = () => {
                 }}
                 className="w-full px-2.5 py-1.5 rounded-xl border border-input bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
-                <option value="ALL">All Outcomes</option>
-                <option value="SUCCESS">SUCCESS</option>
-                <option value="FAILURE">FAILURE</option>
-                <option value="DENIED">DENIED</option>
+                <option value="ALL">All outcomes</option>
+                <option value="SUCCESS">Successful</option>
+                <option value="FAILURE">Failed</option>
+                <option value="DENIED">Denied</option>
               </select>
             </div>
 
             {/* From Date */}
             <div>
-              <label className="block text-muted-foreground font-medium mb-1">From Date</label>
+              <label className="block text-muted-foreground font-medium mb-1">From date</label>
               <input
                 type="date"
                 value={fromDate}
@@ -177,7 +189,7 @@ export const AdminAuditLogsPage: React.FC = () => {
 
             {/* To Date */}
             <div>
-              <label className="block text-muted-foreground font-medium mb-1">To Date</label>
+              <label className="block text-muted-foreground font-medium mb-1">To date</label>
               <input
                 type="date"
                 value={toDate}
@@ -195,7 +207,7 @@ export const AdminAuditLogsPage: React.FC = () => {
             <div>
               <input
                 type="text"
-                placeholder="Filter by action (e.g. FRAUD_DECISION, CONFIG_UPDATED)..."
+                placeholder="Filter by action..."
                 value={actionFilter}
                 onChange={(e) => {
                   setActionFilter(e.target.value);
@@ -205,11 +217,11 @@ export const AdminAuditLogsPage: React.FC = () => {
               />
             </div>
 
-            {/* Correlation ID Search */}
+            {/* Reference ID Search */}
             <div className="flex items-center gap-2">
               <input
                 type="text"
-                placeholder="Filter by correlation ID (UUID)..."
+                placeholder="Search reference ID..."
                 value={correlationIdFilter}
                 onChange={(e) => {
                   setCorrelationIdFilter(e.target.value);
@@ -230,8 +242,8 @@ export const AdminAuditLogsPage: React.FC = () => {
       {/* Audit Logs Table or Error */}
       {isError ? (
         <ErrorCard
-          title="Failed to load audit logs"
-          message={(error as ApiError)?.message || 'Could not retrieve audit records.'}
+          title="Failed to load activity log"
+          message={(error as ApiError)?.message || 'Could not retrieve activity records. Please try again.'}
           correlationId={(error as ApiError)?.correlationId}
           onRetry={() => refetch()}
         />
@@ -245,8 +257,8 @@ export const AdminAuditLogsPage: React.FC = () => {
       ) : paged.isEmpty ? (
         <EmptyState
           icon={FileText}
-          title="No audit log entries found"
-          description="No security audit events match the active filters. Clear or broaden filters to view the platform event log."
+          title="No activity entries found"
+          description="No activity matches the current filters. Adjust or reset filters to view all events."
         />
       ) : (
         <Card className="border-border overflow-hidden">
@@ -258,8 +270,8 @@ export const AdminAuditLogsPage: React.FC = () => {
                   <th className="py-3 px-4">Action</th>
                   <th className="py-3 px-4">Resource</th>
                   <th className="py-3 px-4">Outcome</th>
-                  <th className="py-3 px-4">Correlation ID</th>
-                  <th className="py-3 px-4">Timestamp</th>
+                  <th className="py-3 px-4">Reference ID</th>
+                  <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
@@ -270,7 +282,7 @@ export const AdminAuditLogsPage: React.FC = () => {
                       #{log.id}
                     </td>
                     <td className="py-3 px-4 font-semibold text-xs text-foreground">
-                      {log.action}
+                      {formatAuditAction(log.action)}
                     </td>
                     <td className="py-3 px-4 text-xs">
                       <span className="font-semibold text-foreground">{log.resourceType}</span>
@@ -281,15 +293,7 @@ export const AdminAuditLogsPage: React.FC = () => {
                       )}
                     </td>
                     <td className="py-3 px-4">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-bold ${
-                          log.outcome === 'SUCCESS'
-                            ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                            : 'bg-red-50 text-red-700 border border-red-200'
-                        }`}
-                      >
-                        {log.outcome}
-                      </span>
+                      {formatOutcomeBadge(log.outcome)}
                     </td>
                     <td className="py-3 px-4 font-mono text-xs text-muted-foreground">
                       {log.correlationId ? (
@@ -352,8 +356,8 @@ export const AdminAuditLogsPage: React.FC = () => {
       <Dialog
         open={!!selectedLog}
         onOpenChange={(open) => !open && setSelectedLog(null)}
-        title="Audit Event Inspection"
-        description="Immutable system audit record details."
+        title="Activity details"
+        description="Detailed record of this activity."
       >
         {selectedLog && (
           <div className="space-y-4 text-xs">
@@ -365,31 +369,25 @@ export const AdminAuditLogsPage: React.FC = () => {
                     #{selectedLog.id}
                   </span>
                 </div>
-                <span
-                  className={`inline-flex items-center px-2.5 py-1 rounded-full text-xs font-bold ${
-                    selectedLog.outcome === 'SUCCESS'
-                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                      : 'bg-red-50 text-red-700 border border-red-200'
-                  }`}
-                >
-                  {selectedLog.outcome}
-                </span>
+                {formatOutcomeBadge(selectedLog.outcome)}
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
                 <div>
                   <span className="text-muted-foreground block font-medium">Action</span>
-                  <span className="font-semibold text-foreground block mt-0.5">{selectedLog.action}</span>
+                  <span className="font-semibold text-foreground block mt-0.5">
+                    {formatAuditAction(selectedLog.action)}
+                  </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block font-medium">Timestamp</span>
+                  <span className="text-muted-foreground block font-medium">Date</span>
                   <span className="text-foreground block mt-0.5">{formatDateTime(selectedLog.createdAt)}</span>
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
                 <div>
-                  <span className="text-muted-foreground block font-medium">Resource Type</span>
+                  <span className="text-muted-foreground block font-medium">Resource</span>
                   <span className="font-semibold text-foreground block mt-0.5">{selectedLog.resourceType}</span>
                 </div>
                 <div>
@@ -401,16 +399,16 @@ export const AdminAuditLogsPage: React.FC = () => {
               </div>
 
               <div className="pt-2 border-t border-border">
-                <span className="text-muted-foreground block font-medium">Actor ID</span>
+                <span className="text-muted-foreground block font-medium">Performed by</span>
                 <span className="font-mono text-foreground block mt-0.5 break-all">
-                  {selectedLog.actor || 'SYSTEM'}
+                  {selectedLog.actor || 'System'}
                 </span>
               </div>
 
               {selectedLog.correlationId && (
                 <div className="pt-2 border-t border-border">
                   <div className="flex items-center justify-between">
-                    <span className="text-muted-foreground font-medium">Correlation ID</span>
+                    <span className="text-muted-foreground font-medium">Reference ID</span>
                     <button
                       type="button"
                       onClick={() => handleCopy(selectedLog.correlationId!, 'corr')}
@@ -438,7 +436,7 @@ export const AdminAuditLogsPage: React.FC = () => {
 
             {/* Details Payload */}
             <div>
-              <span className="text-muted-foreground block font-medium mb-1.5">Event Payload Details</span>
+              <span className="text-muted-foreground block font-medium mb-1.5">Event details</span>
               <pre className="p-3 rounded-xl bg-surface border border-border font-mono text-[11px] text-foreground overflow-x-auto whitespace-pre-wrap break-all max-h-48">
                 {sanitizeAndFormatDetails(selectedLog.details)}
               </pre>

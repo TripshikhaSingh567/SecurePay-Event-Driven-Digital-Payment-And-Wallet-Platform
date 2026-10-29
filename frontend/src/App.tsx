@@ -94,7 +94,7 @@ const adminNavItems: NavItem[] = [
   { label: 'System status', path: '/admin/health', icon: Activity },
   { label: 'Transfer reviews', path: '/admin/alerts', icon: ShieldAlert },
   { label: 'Transactions', path: '/admin/transactions', icon: CreditCard },
-  { label: 'User Directory', path: '/admin/users', icon: Users },
+  { label: 'User directory', path: '/admin/users', icon: Users },
   { label: 'Activity log', path: '/admin/audit', icon: FileText },
   { label: 'Settings & limits', path: '/admin/config', icon: Sliders },
   { label: 'Settings', path: '/admin/settings', icon: Settings },

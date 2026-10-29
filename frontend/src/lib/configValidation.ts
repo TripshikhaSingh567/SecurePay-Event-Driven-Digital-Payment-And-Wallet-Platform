@@ -3,6 +3,8 @@
  * Synchronized with com.securepay.common.appconfig.ConfigServiceImpl in the backend.
  */
 
+import { formatINR } from './money';
+
 export interface ConfigKeyDefinition {
   key: string;
   label: string;
@@ -15,49 +17,49 @@ export interface ConfigKeyDefinition {
 export const SUPPORTED_CONFIG_KEYS: Record<string, ConfigKeyDefinition> = {
   'transfer.max_amount_minor': {
     key: 'transfer.max_amount_minor',
-    label: 'Max Transfer Amount',
+    label: 'Maximum amount per transfer',
     type: 'money_minor',
-    description: 'Maximum wallet transfer amount in minor units (paise)',
+    description: 'Transfers larger than this cannot be sent.',
     min: 1,
     max: 1_000_000_000_000,
   },
   'transfer.daily_limit_minor': {
     key: 'transfer.daily_limit_minor',
-    label: 'Daily Transfer Limit',
+    label: 'Daily transfer limit per user',
     type: 'money_minor',
-    description: 'Cumulative daily transfer limit in minor units (paise)',
+    description: 'The total amount a customer can send in 24 hours.',
     min: 1,
     max: 1_000_000_000_000,
   },
   'fraud.amount_threshold_minor': {
     key: 'fraud.amount_threshold_minor',
-    label: 'Fraud Amount Threshold',
+    label: 'Large-transfer review amount',
     type: 'money_minor',
-    description: 'Transfer amount threshold that triggers high-risk fraud review (paise)',
+    description: 'Transfers above this amount wait for a review.',
     min: 1,
     max: 1_000_000_000_000,
   },
   'fraud.velocity_count': {
     key: 'fraud.velocity_count',
-    label: 'Fraud Velocity Count',
+    label: 'Transfers allowed in 10 minutes before review',
     type: 'integer',
-    description: 'Maximum transfers in window before velocity trigger',
+    description: 'Sending more than this many transfers in 10 minutes flags the account.',
     min: 1,
     max: 10_000,
   },
   'fraud.hold_score_threshold': {
     key: 'fraud.hold_score_threshold',
-    label: 'Hold Score Threshold',
+    label: 'Risk level that triggers a review',
     type: 'integer',
-    description: 'Minimum fraud risk score to hold transfer for review (1-100)',
+    description: 'Transfers with a risk score at or above this number are held.',
     min: 1,
     max: 100,
   },
   'ops.maintenance_mode': {
     key: 'ops.maintenance_mode',
-    label: 'Maintenance Mode',
+    label: 'Pause payments (maintenance mode)',
     type: 'boolean',
-    description: 'Platform maintenance toggle; suspends money-moving operations',
+    description: 'Stops new transfers and payments while maintenance is underway.',
   },
 };
 
@@ -70,20 +72,22 @@ export function formatConfigDisplayValue(key: string, value: string): string {
   if (def.type === 'money_minor') {
     const num = Number(value);
     if (!isNaN(num)) {
-      return `₹${(num / 100).toLocaleString('en-IN', { minimumFractionDigits: 2 })}`;
+      return formatINR(num);
     }
   }
   if (def.type === 'boolean') {
-    return value === 'true' ? 'Enabled (Active)' : 'Disabled (Normal)';
+    return value === 'true' ? 'Active (payments paused)' : 'Inactive (normal)';
   }
   return value;
 }
 
 export function formatAllowedRange(def?: ConfigKeyDefinition): string {
   if (!def) return 'N/A';
-  if (def.type === 'boolean') return 'true | false';
+  if (def.type === 'boolean') return 'Active | Inactive';
   if (def.type === 'money_minor') {
-    return `${def.min?.toLocaleString() ?? '1'} to ${def.max?.toLocaleString() ?? '1,000,000,000,000'} paise`;
+    const minStr = def.min ? formatINR(def.min) : '₹0.01';
+    const maxStr = def.max ? formatINR(def.max) : '₹10,000,000,000.00';
+    return `${minStr} to ${maxStr}`;
   }
   if (def.type === 'integer') {
     return `${def.min?.toLocaleString() ?? '0'} to ${def.max?.toLocaleString() ?? '10,000'}`;

@@ -45,3 +45,45 @@ export function sanitizeAndFormatDetails(rawDetails?: string | null): string {
       );
   }
 }
+
+/**
+ * Formats machine action codes into clear, human-readable descriptions.
+ */
+export function formatAuditAction(action?: string | null): string {
+  if (!action) return '—';
+
+  const KNOWN_ACTIONS: Record<string, string> = {
+    TRANSFER_INITIATED: 'Transfer started',
+    TRANSFER_COMPLETED: 'Transfer completed',
+    TRANSFER_FAILED: 'Transfer failed',
+    TRANSFER_HELD: 'Transfer held for review',
+    TRANSFER_APPROVED: 'Transfer approved',
+    TRANSFER_REJECTED: 'Transfer declined',
+    FRAUD_DECISION: 'Transfer review decision',
+    TOPUP_INITIATED: 'Top-up started',
+    TOPUP_COMPLETED: 'Top-up completed',
+    TOPUP_FAILED: 'Top-up failed',
+    PAYMENT_REQUEST_CREATED: 'Payment code created',
+    PAYMENT_REQUEST_CANCELLED: 'Payment code cancelled',
+    PAYMENT_COMPLETED: 'Payment completed',
+    PAYMENT_FAILED: 'Payment failed',
+    REFUND_COMPLETED: 'Refund completed',
+    REFUND_FAILED: 'Refund failed',
+    CONFIG_UPDATED: 'Settings updated',
+    USER_REGISTERED: 'Account created',
+    USER_LOGIN: 'Signed in',
+    BENEFICIARY_ADDED: 'Recipient added',
+    BENEFICIARY_DELETED: 'Recipient removed',
+  };
+
+  if (KNOWN_ACTIONS[action]) {
+    return KNOWN_ACTIONS[action];
+  }
+
+  // Prettify unknown SCREAMING_SNAKE_CASE: "UNKNOWN_ACTION_NAME" -> "Unknown action name"
+  return action
+    .toLowerCase()
+    .split('_')
+    .map((word, idx) => (idx === 0 ? word.charAt(0).toUpperCase() + word.slice(1) : word))
+    .join(' ');
+}

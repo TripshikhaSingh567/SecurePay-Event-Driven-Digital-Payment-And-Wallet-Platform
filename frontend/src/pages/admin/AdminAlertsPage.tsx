@@ -55,14 +55,14 @@ export const AdminAlertsPage: React.FC = () => {
         return (
           <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold bg-red-50 text-red-700 border border-red-200">
             <span className="h-1.5 w-1.5 rounded-full bg-red-500" />
-            HIGH
+            High
           </span>
         );
       case 'MEDIUM':
         return (
           <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">
             <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-            MEDIUM
+            Medium
           </span>
         );
       case 'LOW':
@@ -70,7 +70,7 @@ export const AdminAlertsPage: React.FC = () => {
         return (
           <span className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            LOW
+            Low
           </span>
         );
     }
@@ -81,7 +81,7 @@ export const AdminAlertsPage: React.FC = () => {
       case 'OPEN':
         return (
           <Badge variant="held" statusDot>
-            Open Review
+            Waiting for review
           </Badge>
         );
       case 'APPROVED':
@@ -93,7 +93,7 @@ export const AdminAlertsPage: React.FC = () => {
       case 'REJECTED':
         return (
           <Badge variant="failed" statusDot>
-            Rejected
+            Declined
           </Badge>
         );
       default:
@@ -107,10 +107,10 @@ export const AdminAlertsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Fraud &amp; Risk Alerts Review Queue
+            Transfer reviews
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Real-time Kafka transaction risk flags and manual escrow hold intervention.
+            Transfers held for security review and manual decision.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -137,7 +137,7 @@ export const AdminAlertsPage: React.FC = () => {
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Open Alerts
+          Waiting for review
         </button>
         <button
           type="button"
@@ -148,7 +148,7 @@ export const AdminAlertsPage: React.FC = () => {
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Approved History
+          Approved
         </button>
         <button
           type="button"
@@ -159,7 +159,7 @@ export const AdminAlertsPage: React.FC = () => {
               : 'border-transparent text-muted-foreground hover:text-foreground'
           }`}
         >
-          Rejected History
+          Declined
         </button>
       </div>
 
@@ -170,13 +170,13 @@ export const AdminAlertsPage: React.FC = () => {
             <div>
               <CardTitle className="text-base">
                 {statusFilter === 'OPEN'
-                  ? 'Pending Investigation Alerts'
+                  ? 'Transfers waiting for review'
                   : statusFilter === 'APPROVED'
-                  ? 'Approved Release Decisions'
-                  : 'Rejected & Reversed Decisions'}
+                  ? 'Approved transfers'
+                  : 'Declined transfers'}
               </CardTitle>
               <CardDescription>
-                Showing {alerts.length} of {pagedData?.totalElements ?? 0} records
+                Showing {alerts.length} of {pagedData?.totalElements ?? 0} transfers
               </CardDescription>
             </div>
           </div>
@@ -185,10 +185,10 @@ export const AdminAlertsPage: React.FC = () => {
           {isError ? (
             <div className="p-6">
               <ErrorCard
-                title="Failed to load fraud alerts"
+                title="Failed to load transfer reviews"
                 message={
                   (error as ApiError)?.message ||
-                  'Could not retrieve fraud alerts from the server.'
+                  'Could not retrieve reviews. Please try again.'
                 }
                 correlationId={(error as ApiError)?.correlationId}
                 onRetry={() => refetch()}
@@ -207,13 +207,15 @@ export const AdminAlertsPage: React.FC = () => {
                 icon={ShieldAlert}
                 title={
                   statusFilter === 'OPEN'
-                    ? 'No open fraud alerts'
-                    : `No ${statusFilter.toLowerCase()} alerts found`
+                    ? 'No transfers waiting for review'
+                    : statusFilter === 'APPROVED'
+                    ? 'No approved transfers'
+                    : 'No declined transfers'
                 }
                 description={
                   statusFilter === 'OPEN'
-                    ? 'All transactions are currently clear. Suspicious transfers above threshold or velocity limits will be queued here.'
-                    : `There are no historical alert decisions recorded with status ${statusFilter}.`
+                    ? 'All transfers are clear. Unusual transfers will be held here for review.'
+                    : `No transfers with status "${statusFilter === 'APPROVED' ? 'Approved' : 'Declined'}" were found.`
                 }
               />
             </div>
@@ -222,22 +224,19 @@ export const AdminAlertsPage: React.FC = () => {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <th className="py-3 px-4">Alert ID</th>
-                    <th className="py-3 px-4">Transaction ID</th>
+                    <th className="py-3 px-4">Reference</th>
+                    <th className="py-3 px-4">Parties</th>
                     <th className="py-3 px-4">Amount</th>
                     <th className="py-3 px-4">Severity</th>
-                    <th className="py-3 px-4">Risk Score</th>
+                    <th className="py-3 px-4">Risk score</th>
                     <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Created Time</th>
+                    <th className="py-3 px-4">Date</th>
                     <th className="py-3 px-4 text-right">Action</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border">
                   {alerts.map((alert: AdminFraudAlertResponse) => {
                     const shortAlertId = alert.id ? `${alert.id.slice(0, 8)}...` : '—';
-                    const shortTxId = alert.transactionId
-                      ? `${alert.transactionId.slice(0, 8)}...`
-                      : '—';
                     return (
                       <tr
                         key={alert.id}
@@ -247,8 +246,13 @@ export const AdminAlertsPage: React.FC = () => {
                         <td className="py-3.5 px-4 font-mono text-xs text-foreground font-semibold">
                           {shortAlertId}
                         </td>
-                        <td className="py-3.5 px-4 font-mono text-xs text-muted-foreground">
-                          {shortTxId}
+                        <td className="py-3.5 px-4 text-xs">
+                          <span className="font-semibold text-foreground block">
+                            {alert.senderName} &rarr; {alert.recipientName}
+                          </span>
+                          <span className="text-[11px] text-muted-foreground">
+                            {alert.senderEmailMasked}
+                          </span>
                         </td>
                         <td className="py-3.5 px-4 font-bold tabular-nums text-foreground">
                           {formatINR(alert.amountMinor)}

@@ -21,7 +21,6 @@ import {
   ShieldAlert,
   Wallet,
   Activity,
-
 } from 'lucide-react';
 
 export const AdminUsersPage: React.FC = () => {
@@ -90,16 +89,13 @@ export const AdminUsersPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Users className="h-6 w-6 text-primary" />
-            User Directory
+            User directory
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Registered customer and merchant profiles with real-time wallet balances and risk signals.
+            Customer and business accounts with wallet balances.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="failed" statusDot>
-            ROLE_ADMIN
-          </Badge>
           <Button
             size="sm"
             variant="outline"
@@ -129,7 +125,7 @@ export const AdminUsersPage: React.FC = () => {
                       : 'text-muted-foreground hover:text-foreground'
                   }`}
                 >
-                  {tab === 'ALL' ? 'All Users' : tab === 'CUSTOMER' ? 'Customers' : 'Merchants'}
+                  {tab === 'ALL' ? 'All accounts' : tab === 'CUSTOMER' ? 'Personal accounts' : 'Business accounts'}
                 </button>
               ))}
             </div>
@@ -140,7 +136,7 @@ export const AdminUsersPage: React.FC = () => {
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                 <input
                   type="text"
-                  placeholder="Search name or email..."
+                  placeholder="Search by name or email..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
                   className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-input bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -172,7 +168,7 @@ export const AdminUsersPage: React.FC = () => {
       {isError ? (
         <ErrorCard
           title="Failed to load user directory"
-          message={(error as ApiError)?.message || 'Could not retrieve users from backend.'}
+          message={(error as ApiError)?.message || 'Could not retrieve users. Please try again.'}
           correlationId={(error as ApiError)?.correlationId}
           onRetry={() => refetch()}
         />
@@ -186,11 +182,11 @@ export const AdminUsersPage: React.FC = () => {
       ) : paged.isEmpty ? (
         <EmptyState
           icon={Users}
-          title="No users match the criteria"
+          title="No users found"
           description={
             appliedSearch
-              ? `No user records matched search term "${appliedSearch}". Try clearing the search.`
-              : 'There are currently no registered users matching the selected account filter.'
+              ? `No user records matched "${appliedSearch}". Try clearing the search.`
+              : 'There are currently no registered users matching the selected filter.'
           }
         />
       ) : (
@@ -200,11 +196,11 @@ export const AdminUsersPage: React.FC = () => {
               <thead>
                 <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                   <th className="py-3 px-4">User</th>
-                  <th className="py-3 px-4">Masked Email</th>
-                  <th className="py-3 px-4">Account Type</th>
+                  <th className="py-3 px-4">Email</th>
+                  <th className="py-3 px-4">Account type</th>
                   <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Balance</th>
-                  <th className="py-3 px-4">Created</th>
+                  <th className="py-3 px-4">Wallet balance</th>
+                  <th className="py-3 px-4">Joined</th>
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
@@ -214,20 +210,20 @@ export const AdminUsersPage: React.FC = () => {
                     <td className="py-3 px-4">
                       <div className="font-medium text-foreground text-sm">{user.fullName}</div>
                       <div className="text-xs font-mono text-muted-foreground">
-                        {user.id.slice(0, 8)}...{user.id.slice(-4)}
+                        {user.id.slice(0, 8)}...
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-mono text-xs text-muted-foreground">
+                    <td className="py-3 px-4 text-xs text-muted-foreground">
                       {user.email}
                     </td>
                     <td className="py-3 px-4">
                       <Badge variant={user.accountType === 'MERCHANT' ? 'refunded' : 'default'}>
-                        {user.accountType}
+                        {user.accountType === 'MERCHANT' ? 'Business' : 'Personal'}
                       </Badge>
                     </td>
                     <td className="py-3 px-4">
                       <Badge variant={user.status === 'ACTIVE' ? 'successful' : 'outline'} statusDot>
-                        {user.status}
+                        {user.status === 'ACTIVE' ? 'Active' : user.status}
                       </Badge>
                     </td>
                     <td className="py-3 px-4 font-semibold tabular-nums text-foreground">
@@ -285,8 +281,8 @@ export const AdminUsersPage: React.FC = () => {
       <Dialog
         open={!!selectedUserId}
         onOpenChange={(open) => !open && setSelectedUserId(null)}
-        title="User Account Details"
-        description="Comprehensive profile, wallet ledger state, and risk investigation telemetry."
+        title="Account details"
+        description="Profile details and wallet balance."
       >
         {isDetailLoading ? (
           <div className="p-6 space-y-3">
@@ -310,26 +306,26 @@ export const AdminUsersPage: React.FC = () => {
                     {userDetail.profile.fullName}
                   </h4>
                   <span className="font-mono text-muted-foreground text-[11px] block mt-0.5">
-                    ID: {userDetail.profile.id}
+                    Reference: {userDetail.profile.id.slice(0, 8)}...
                   </span>
                 </div>
                 <Badge variant={userDetail.profile.accountType === 'MERCHANT' ? 'refunded' : 'default'}>
-                  {userDetail.profile.accountType}
+                  {userDetail.profile.accountType === 'MERCHANT' ? 'Business' : 'Personal'}
                 </Badge>
               </div>
 
               <div className="grid grid-cols-2 gap-3 pt-2 border-t border-border">
                 <div>
-                  <span className="text-muted-foreground block font-medium">Masked Email</span>
-                  <span className="font-mono text-foreground font-medium block mt-0.5">
+                  <span className="text-muted-foreground block font-medium">Email</span>
+                  <span className="text-foreground font-medium block mt-0.5">
                     {userDetail.profile.email}
                   </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block font-medium">Account Status</span>
+                  <span className="text-muted-foreground block font-medium">Status</span>
                   <div className="mt-1">
                     <Badge variant={userDetail.profile.status === 'ACTIVE' ? 'successful' : 'outline'} statusDot>
-                      {userDetail.profile.status}
+                      {userDetail.profile.status === 'ACTIVE' ? 'Active' : userDetail.profile.status}
                     </Badge>
                   </div>
                 </div>
@@ -341,7 +337,7 @@ export const AdminUsersPage: React.FC = () => {
               <div className="p-3 rounded-xl bg-surface border border-border">
                 <div className="flex items-center gap-1.5 text-muted-foreground font-medium">
                   <Wallet className="h-3.5 w-3.5 text-primary" />
-                  <span>Wallet Balance</span>
+                  <span>Wallet balance</span>
                 </div>
                 <div className="text-sm font-bold text-foreground mt-1 tabular-nums">
                   {formatINR(userDetail.walletBalanceMinor)}
@@ -361,7 +357,7 @@ export const AdminUsersPage: React.FC = () => {
               <div className="p-3 rounded-xl bg-surface border border-border">
                 <div className="flex items-center gap-1.5 text-muted-foreground font-medium">
                   <ShieldAlert className="h-3.5 w-3.5 text-amber-500" />
-                  <span>Open Alerts</span>
+                  <span>Reviews waiting</span>
                 </div>
                 <div className="text-sm font-bold text-foreground mt-1 tabular-nums">
                   {userDetail.openAlertCount}
@@ -371,11 +367,11 @@ export const AdminUsersPage: React.FC = () => {
 
             <div className="p-3 rounded-xl bg-surface border border-border space-y-1 text-muted-foreground text-[11px]">
               <div className="flex justify-between">
-                <span>Created At:</span>
+                <span>Joined:</span>
                 <span className="font-medium text-foreground">{formatDateTime(userDetail.profile.createdAt)}</span>
               </div>
               <div className="flex justify-between">
-                <span>Last Updated:</span>
+                <span>Last updated:</span>
                 <span className="font-medium text-foreground">{formatDateTime(userDetail.profile.updatedAt)}</span>
               </div>
             </div>

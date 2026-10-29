@@ -10,6 +10,7 @@ import {
   formatConfigDisplayValue,
   formatAllowedRange,
 } from '@/lib/configValidation';
+import { parseRupeesToPaise, formatINR } from '@/lib/money';
 import { formatDateTime } from '@/lib/time';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
@@ -51,6 +52,7 @@ export const AdminConfigPage: React.FC = () => {
   const [inputValue, setInputValue] = useState<string>('');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [confirmingEdit, setConfirmingEdit] = useState<boolean>(false);
+  const [pendingPaiseValue, setPendingPaiseValue] = useState<string>('');
 
   // Maintenance Toggle Warning Modal State
   const [maintenanceModalOpen, setMaintenanceModalOpen] = useState<boolean>(false);
@@ -61,9 +63,10 @@ export const AdminConfigPage: React.FC = () => {
       adminConfigApi.update(key, { value }),
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['adminConfigs'] });
+      const meta = SUPPORTED_CONFIG_META[updated.configKey as SupportedConfigKey];
       showToast({
-        title: 'Configuration Updated',
-        description: `Successfully updated ${updated.configKey}`,
+        title: 'Settings updated',
+        description: `Successfully updated ${meta?.label || updated.configKey}`,
         variant: 'success',
       });
       setEditingItem(null);
@@ -72,8 +75,8 @@ export const AdminConfigPage: React.FC = () => {
     },
     onError: (err: ApiError) => {
       showToast({
-        title: 'Update Failed',
-        description: err.message || 'Failed to update system parameter.',
+        title: 'Update failed',
+        description: err.message || 'Failed to update setting.',
         variant: 'destructive',
       });
     },
@@ -84,19 +87,48 @@ export const AdminConfigPage: React.FC = () => {
 
   const handleStartEdit = (item: AdminConfigItem) => {
     setEditingItem(item);
-    setInputValue(item.configValue);
     setValidationError(null);
     setConfirmingEdit(false);
+
+    const meta = SUPPORTED_CONFIG_META[item.configKey as SupportedConfigKey];
+    if (meta?.type === 'money_minor') {
+      const rupees = (Number(item.configValue) / 100).toFixed(2);
+      setInputValue(rupees);
+      setPendingPaiseValue(item.configValue);
+    } else {
+      setInputValue(item.configValue);
+      setPendingPaiseValue(item.configValue);
+    }
   };
 
   const handleSaveEdit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!editingItem) return;
 
-    const validation = validateConfigValue(editingItem.configKey, inputValue);
-    if (!validation.isValid) {
-      setValidationError(validation.error || 'Invalid value.');
-      return;
+    const meta = SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey];
+
+    let valueToSend = inputValue.trim();
+
+    if (meta?.type === 'money_minor') {
+      const parsed = parseRupeesToPaise(inputValue);
+      if (!parsed.valid) {
+        setValidationError(parsed.error || 'Please enter a valid amount in rupees.');
+        return;
+      }
+      const validation = validateConfigValue(editingItem.configKey, String(parsed.paise));
+      if (!validation.isValid) {
+        setValidationError(validation.error || 'Invalid amount.');
+        return;
+      }
+      valueToSend = String(parsed.paise);
+      setPendingPaiseValue(valueToSend);
+    } else {
+      const validation = validateConfigValue(editingItem.configKey, valueToSend);
+      if (!validation.isValid) {
+        setValidationError(validation.error || 'Invalid value.');
+        return;
+      }
+      setPendingPaiseValue(valueToSend);
     }
 
     if (!confirmingEdit) {
@@ -104,7 +136,7 @@ export const AdminConfigPage: React.FC = () => {
       return;
     }
 
-    updateMutation.mutate({ key: editingItem.configKey, value: inputValue.trim() });
+    updateMutation.mutate({ key: editingItem.configKey, value: pendingPaiseValue });
   };
 
   const handleToggleMaintenance = () => {
@@ -119,16 +151,13 @@ export const AdminConfigPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <Sliders className="h-6 w-6 text-primary" />
-            Platform Configuration
+            Settings &amp; limits
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Dynamic operational parameters, risk thresholds, and emergency maintenance controls.
+            Platform transfer limits, safety review rules, and maintenance controls.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="failed" statusDot>
-            ROLE_ADMIN
-          </Badge>
           <Button
             size="sm"
             variant="outline"
@@ -164,14 +193,14 @@ export const AdminConfigPage: React.FC = () => {
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
                   <h3 className="font-semibold text-base text-foreground">
-                    System Maintenance Mode
+                    Pause payments (maintenance mode)
                   </h3>
                   <Badge variant={isMaintenanceActive ? 'held' : 'successful'} statusDot>
-                    {isMaintenanceActive ? 'PAUSED / ACTIVE' : 'OPERATIONAL'}
+                    {isMaintenanceActive ? 'Active (payments paused)' : 'Inactive (normal)'}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">
-                  When enabled, all money-moving endpoints (wallet top-up initialization, P2P transfers, merchant payments, and merchant refunds) return HTTP 503 <code className="font-mono text-foreground font-semibold">MAINTENANCE_MODE</code>.
+                  Stops new transfers and payments while maintenance is underway.
                 </p>
               </div>
             </div>
@@ -184,7 +213,7 @@ export const AdminConfigPage: React.FC = () => {
               className="shrink-0"
             >
               <Power className="h-4 w-4 mr-1.5" />
-              {isMaintenanceActive ? 'Deactivate Maintenance' : 'Enable Maintenance'}
+              {isMaintenanceActive ? 'Resume payments' : 'Pause payments'}
             </Button>
           </div>
         </CardContent>
@@ -193,8 +222,8 @@ export const AdminConfigPage: React.FC = () => {
       {/* Main Configurations Table */}
       {isError ? (
         <ErrorCard
-          title="Failed to load platform configuration"
-          message={(error as ApiError)?.message || 'Could not retrieve configuration items.'}
+          title="Failed to load settings"
+          message={(error as ApiError)?.message || 'Could not retrieve settings. Please try again.'}
           correlationId={(error as ApiError)?.correlationId}
           onRetry={() => refetch()}
         />
@@ -208,19 +237,19 @@ export const AdminConfigPage: React.FC = () => {
       ) : (
         <Card className="border-border overflow-hidden">
           <CardHeader className="pb-3 border-b border-border bg-surface">
-            <CardTitle className="text-base">System Parameters &amp; Risk Limits</CardTitle>
+            <CardTitle className="text-base">Limits &amp; review settings</CardTitle>
             <CardDescription>
-              Changes take effect immediately without restarting the application backend.
+              Changes take effect immediately without restarting the service.
             </CardDescription>
           </CardHeader>
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th className="py-3 px-4">Parameter Key &amp; Name</th>
-                  <th className="py-3 px-4">Current Value</th>
-                  <th className="py-3 px-4">Type &amp; Range</th>
-                  <th className="py-3 px-4">Last Updated</th>
+                  <th className="py-3 px-4">Setting</th>
+                  <th className="py-3 px-4">Current value</th>
+                  <th className="py-3 px-4">Allowed range</th>
+                  <th className="py-3 px-4">Last updated</th>
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
@@ -239,7 +268,7 @@ export const AdminConfigPage: React.FC = () => {
                           {item.configKey}
                         </div>
                         <p className="text-xs text-muted-foreground mt-1 max-w-sm">
-                          {item.description || meta?.description}
+                          {meta?.description || item.description}
                         </p>
                       </td>
 
@@ -247,26 +276,16 @@ export const AdminConfigPage: React.FC = () => {
                         <span className="font-bold text-foreground tabular-nums text-sm">
                           {displayValue}
                         </span>
-                        {meta?.type === 'money_minor' && (
-                          <span className="font-mono text-xs text-muted-foreground block mt-0.5">
-                            ({item.configValue} paise)
-                          </span>
-                        )}
                       </td>
 
-                      <td className="py-3 px-4 text-xs">
-                        <Badge variant="outline" className="mb-1">
-                          {meta?.type || 'string'}
-                        </Badge>
-                        <div className="text-muted-foreground">
-                          {formatAllowedRange(meta)}
-                        </div>
+                      <td className="py-3 px-4 text-xs text-muted-foreground">
+                        {formatAllowedRange(meta)}
                       </td>
 
                       <td className="py-3 px-4 text-xs text-muted-foreground whitespace-nowrap">
-                        <div>{item.updatedAt ? formatDateTime(item.updatedAt) : 'Default / Seed'}</div>
-                        <span className="font-mono text-[11px] block mt-0.5">
-                          by: {item.updatedBy || 'SYSTEM'}
+                        <div>{item.updatedAt ? formatDateTime(item.updatedAt) : 'Default'}</div>
+                        <span className="text-[11px] block mt-0.5">
+                          by: {item.updatedBy || 'System'}
                         </span>
                       </td>
 
@@ -298,26 +317,26 @@ export const AdminConfigPage: React.FC = () => {
             setConfirmingEdit(false);
           }
         }}
-        title={`Edit ${editingItem?.configKey || 'Parameter'}`}
-        description="Verify parameter range constraints before committing updates."
+        title={`Edit ${SUPPORTED_CONFIG_META[editingItem?.configKey as SupportedConfigKey]?.label || 'Setting'}`}
+        description="Verify the new value before saving."
       >
         {editingItem && (
           <form onSubmit={handleSaveEdit} className="space-y-4 text-xs">
             {/* Meta info */}
             <div className="p-3.5 rounded-xl bg-surface border border-border space-y-2">
-              <div className="flex justify-between items-center">
-                <span className="font-semibold text-foreground">
+              <div>
+                <span className="font-semibold text-foreground text-sm block">
                   {SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey]?.label || editingItem.configKey}
                 </span>
-                <Badge variant="outline">
-                  {SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey]?.type || 'string'}
-                </Badge>
+                <span className="font-mono text-[11px] text-muted-foreground block mt-0.5">
+                  {editingItem.configKey}
+                </span>
               </div>
               <p className="text-muted-foreground">
-                {editingItem.description || SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey]?.description}
+                {SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey]?.description || editingItem.description}
               </p>
               <div className="text-muted-foreground pt-1 border-t border-border flex justify-between">
-                <span>Allowed Range:</span>
+                <span>Allowed range:</span>
                 <span className="font-medium text-foreground">
                   {formatAllowedRange(SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey])}
                 </span>
@@ -327,7 +346,9 @@ export const AdminConfigPage: React.FC = () => {
             {/* Input Value */}
             <div>
               <label className="block text-foreground font-semibold mb-1">
-                New Value
+                {SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey]?.type === 'money_minor'
+                  ? 'New amount (₹)'
+                  : 'New value'}
               </label>
               {SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey]?.type === 'boolean' ? (
                 <select
@@ -338,8 +359,8 @@ export const AdminConfigPage: React.FC = () => {
                   }}
                   className="w-full px-3 py-2 rounded-xl border border-input bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-xs"
                 >
-                  <option value="false">false (Disabled / Normal)</option>
-                  <option value="true">true (Enabled)</option>
+                  <option value="false">Inactive (normal operations)</option>
+                  <option value="true">Active (payments paused)</option>
                 </select>
               ) : (
                 <input
@@ -349,7 +370,11 @@ export const AdminConfigPage: React.FC = () => {
                     setInputValue(e.target.value);
                     setValidationError(null);
                   }}
-                  placeholder="Enter new parameter value..."
+                  placeholder={
+                    SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey]?.type === 'money_minor'
+                      ? 'e.g. 50000.00'
+                      : 'Enter new value...'
+                  }
                   className="w-full px-3 py-2 rounded-xl border border-input bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring text-xs font-mono"
                 />
               )}
@@ -367,12 +392,21 @@ export const AdminConfigPage: React.FC = () => {
               <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 text-xs space-y-1">
                 <div className="flex items-center gap-1.5 font-semibold">
                   <AlertTriangle className="h-4 w-4 shrink-0" />
-                  <span>Confirm Configuration Change</span>
+                  <span>Confirm setting change</span>
                 </div>
                 <p>
-                  You are about to change <strong>{editingItem.configKey}</strong> from{' '}
-                  <code className="font-mono bg-surface px-1 py-0.5 rounded">{editingItem.configValue}</code> to{' '}
-                  <code className="font-mono bg-surface px-1 py-0.5 rounded">{inputValue}</code>. This takes effect immediately in the runtime.
+                  You are about to change{' '}
+                  <strong>
+                    {SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey]?.label}
+                  </strong>{' '}
+                  from{' '}
+                  <strong>{formatConfigDisplayValue(editingItem.configKey, editingItem.configValue)}</strong> to{' '}
+                  <strong>
+                    {SUPPORTED_CONFIG_META[editingItem.configKey as SupportedConfigKey]?.type === 'money_minor'
+                      ? formatINR(Number(pendingPaiseValue))
+                      : formatConfigDisplayValue(editingItem.configKey, pendingPaiseValue)}
+                  </strong>
+                  . This takes effect immediately.
                 </p>
               </div>
             )}
@@ -395,7 +429,11 @@ export const AdminConfigPage: React.FC = () => {
                 size="sm"
                 disabled={updateMutation.isPending}
               >
-                {updateMutation.isPending ? 'Updating...' : confirmingEdit ? 'Confirm & Apply' : 'Review Change'}
+                {updateMutation.isPending
+                  ? 'Saving...'
+                  : confirmingEdit
+                  ? 'Confirm & save'
+                  : 'Review change'}
               </Button>
             </div>
           </form>
@@ -406,29 +444,29 @@ export const AdminConfigPage: React.FC = () => {
       <Dialog
         open={maintenanceModalOpen}
         onOpenChange={(open) => setMaintenanceModalOpen(open)}
-        title={isMaintenanceActive ? 'Deactivate Maintenance Mode' : 'ENABLE MAINTENANCE MODE'}
-        description="Critical system intervention confirmation."
+        title={isMaintenanceActive ? 'Resume payments' : 'Pause payments'}
+        description="Maintenance control confirmation."
       >
         <div className="space-y-4 text-xs">
           <div
             className={`p-4 rounded-xl border space-y-2 ${
               isMaintenanceActive
                 ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-800'
-                : 'bg-red-500/10 border-red-500/30 text-red-800'
+                : 'bg-amber-500/10 border-amber-500/30 text-amber-800'
             }`}
           >
             <div className="flex items-center gap-2 font-bold text-sm">
               <AlertTriangle className="h-5 w-5 shrink-0" />
               <span>
                 {isMaintenanceActive
-                  ? 'Restore Normal Payment Operations?'
-                  : 'WARNING: Immediate Platform-Wide Payment Pause'}
+                  ? 'Resume normal payments?'
+                  : 'Pause payments across the platform?'}
               </span>
             </div>
             <p className="leading-relaxed">
               {isMaintenanceActive
-                ? 'Deactivating maintenance mode will immediately re-enable all customer top-ups, P2P transfers, merchant payments and merchant refunds.'
-                : 'Enabling maintenance mode will IMMEDIATELY reject all money-moving API calls with HTTP 503 MAINTENANCE_MODE. Active users will see an amber maintenance banner and confirmation buttons will be disabled.'}
+                ? 'Resuming payments will immediately re-enable customer top-ups, transfers, merchant payments, and refunds.'
+                : 'Pausing payments stops new transfers, top-ups, payments, and refunds. Customers and businesses will see an amber notice that payments are paused for maintenance.'}
             </p>
           </div>
 
@@ -451,8 +489,8 @@ export const AdminConfigPage: React.FC = () => {
               {updateMutation.isPending
                 ? 'Applying...'
                 : isMaintenanceActive
-                ? 'Deactivate & Resume Payments'
-                : 'I Understand, Enable Maintenance'}
+                ? 'Resume payments'
+                : 'Pause payments'}
             </Button>
           </div>
         </div>

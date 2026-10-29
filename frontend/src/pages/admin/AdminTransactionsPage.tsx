@@ -5,12 +5,13 @@ import { useAuth } from '@/auth/AuthContext';
 import {
   adminTransactionsApi,
   AdminTransactionItem,
-
+  LedgerEntryItem,
   ApiError,
 } from '@/api/client';
 import { normalizePage } from '@/lib/pagination';
 import { formatINR } from '@/lib/money';
 import { formatDateTime } from '@/lib/time';
+import { formatAuditAction } from '@/lib/auditSanitizer';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -25,13 +26,10 @@ import {
   ChevronLeft,
   ChevronRight,
   ShieldAlert,
-
   ExternalLink,
-  BookOpen,
+  ArrowRightLeft,
   History,
   CheckCircle2,
-
-
 } from 'lucide-react';
 
 export const AdminTransactionsPage: React.FC = () => {
@@ -112,12 +110,95 @@ export const AdminTransactionsPage: React.FC = () => {
       case 'FAILED':
         return <Badge variant="failed" statusDot>Failed</Badge>;
       case 'HELD':
-        return <Badge variant="held" statusDot>Held (Fraud)</Badge>;
+        return <Badge variant="held" statusDot>Held for review</Badge>;
       case 'REVERSED':
-        return <Badge variant="refunded" statusDot>Reversed</Badge>;
+        return <Badge variant="refunded" statusDot>Returned</Badge>;
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
+  };
+
+  const formatTransactionType = (type: string) => {
+    switch (type) {
+      case 'TOPUP':
+        return 'Top-up';
+      case 'TRANSFER':
+        return 'Transfer';
+      case 'PAYMENT':
+        return 'Payment';
+      case 'REFUND':
+        return 'Refund';
+      default:
+        return type;
+    }
+  };
+
+  const formatAccountLabel = (accountId: string, kind: string, direction: 'DEBIT' | 'CREDIT') => {
+    if (kind === 'TOPUP') {
+      return direction === 'DEBIT' ? 'Bank or card' : 'User wallet';
+    }
+    if (kind === 'TRANSFER') {
+      return direction === 'DEBIT' ? 'Sender wallet' : 'Recipient wallet';
+    }
+    if (kind === 'TRANSFER_HOLD') {
+      return direction === 'DEBIT' ? 'Sender wallet' : 'Security hold';
+    }
+    if (kind === 'TRANSFER_RELEASE') {
+      return direction === 'DEBIT' ? 'Security hold' : 'Recipient wallet';
+    }
+    if (kind === 'TRANSFER_REVERSE') {
+      return direction === 'DEBIT' ? 'Security hold' : 'Sender wallet';
+    }
+    if (kind === 'MERCHANT_PAYMENT') {
+      return direction === 'DEBIT' ? 'Customer wallet' : 'Business wallet';
+    }
+    if (kind === 'MERCHANT_REFUND') {
+      return direction === 'DEBIT' ? 'Business wallet' : 'Customer wallet';
+    }
+    return direction === 'DEBIT' ? 'Source account' : 'Destination account';
+  };
+
+  // Convert raw ledger entries to human-friendly money movements
+  const getMoneyMovements = (entries: LedgerEntryItem[]) => {
+    const journalsMap = new Map<
+      string,
+      { debits: LedgerEntryItem[]; credits: LedgerEntryItem[]; kind: string }
+    >();
+
+    entries.forEach((e) => {
+      if (!journalsMap.has(e.journalId)) {
+        journalsMap.set(e.journalId, { debits: [], credits: [], kind: e.journalKind });
+      }
+      const j = journalsMap.get(e.journalId)!;
+      if (e.direction === 'DEBIT') {
+        j.debits.push(e);
+      } else {
+        j.credits.push(e);
+      }
+    });
+
+    const movements: { id: string; from: string; to: string; amountMinor: number }[] = [];
+
+    journalsMap.forEach((j, journalId) => {
+      const debit = j.debits[0];
+      const credit = j.credits[0];
+      const from = debit
+        ? formatAccountLabel(debit.accountId, j.kind, 'DEBIT')
+        : 'Source account';
+      const to = credit
+        ? formatAccountLabel(credit.accountId, j.kind, 'CREDIT')
+        : 'Destination account';
+      const amountMinor = debit?.amountMinor || credit?.amountMinor || 0;
+
+      movements.push({
+        id: journalId,
+        from,
+        to,
+        amountMinor,
+      });
+    });
+
+    return movements;
   };
 
   return (
@@ -127,16 +208,13 @@ export const AdminTransactionsPage: React.FC = () => {
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground flex items-center gap-2">
             <CreditCard className="h-6 w-6 text-primary" />
-            Platform Transactions
+            Transactions
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Global ledger journal events, double-entry breakdown, and linked fraud investigations.
+            All payments, transfers, top-ups, and refunds.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="failed" statusDot>
-            ROLE_ADMIN
-          </Badge>
           <Button
             size="sm"
             variant="outline"
@@ -155,7 +233,7 @@ export const AdminTransactionsPage: React.FC = () => {
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
             {/* Type Filter */}
             <div>
-              <label className="block text-muted-foreground font-medium mb-1">Transaction Type</label>
+              <label className="block text-muted-foreground font-medium mb-1">Type</label>
               <select
                 value={typeFilter}
                 onChange={(e) => {
@@ -164,10 +242,10 @@ export const AdminTransactionsPage: React.FC = () => {
                 }}
                 className="w-full px-2.5 py-1.5 rounded-xl border border-input bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
-                <option value="ALL">All Types</option>
+                <option value="ALL">All types</option>
                 <option value="TOPUP">Top-up</option>
-                <option value="TRANSFER">P2P Transfer</option>
-                <option value="PAYMENT">Merchant Payment</option>
+                <option value="TRANSFER">Transfer</option>
+                <option value="PAYMENT">Payment</option>
                 <option value="REFUND">Refund</option>
               </select>
             </div>
@@ -183,18 +261,18 @@ export const AdminTransactionsPage: React.FC = () => {
                 }}
                 className="w-full px-2.5 py-1.5 rounded-xl border border-input bg-card text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               >
-                <option value="ALL">All Statuses</option>
+                <option value="ALL">All statuses</option>
                 <option value="COMPLETED">Completed</option>
                 <option value="PENDING">Pending</option>
-                <option value="HELD">Held (Review)</option>
+                <option value="HELD">Held for review</option>
                 <option value="FAILED">Failed</option>
-                <option value="REVERSED">Reversed</option>
+                <option value="REVERSED">Returned</option>
               </select>
             </div>
 
             {/* From Date */}
             <div>
-              <label className="block text-muted-foreground font-medium mb-1">From Date</label>
+              <label className="block text-muted-foreground font-medium mb-1">From date</label>
               <input
                 type="date"
                 value={fromDate}
@@ -208,7 +286,7 @@ export const AdminTransactionsPage: React.FC = () => {
 
             {/* To Date */}
             <div>
-              <label className="block text-muted-foreground font-medium mb-1">To Date</label>
+              <label className="block text-muted-foreground font-medium mb-1">To date</label>
               <input
                 type="date"
                 value={toDate}
@@ -227,7 +305,7 @@ export const AdminTransactionsPage: React.FC = () => {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="Search transaction ID, user ID (UUID) or reference..."
+                placeholder="Search by reference..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="w-full pl-9 pr-3 py-1.5 text-xs rounded-xl border border-input bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -238,7 +316,7 @@ export const AdminTransactionsPage: React.FC = () => {
             </Button>
             {(appliedSearch || typeFilter !== 'ALL' || statusFilter !== 'ALL' || fromDate || toDate) && (
               <Button type="button" size="sm" variant="ghost" onClick={handleClearFilters}>
-                Reset Filters
+                Reset
               </Button>
             )}
           </form>
@@ -249,7 +327,7 @@ export const AdminTransactionsPage: React.FC = () => {
       {isError ? (
         <ErrorCard
           title="Failed to load transactions"
-          message={(error as ApiError)?.message || 'Could not retrieve transaction records.'}
+          message={(error as ApiError)?.message || 'Could not retrieve transactions. Please try again.'}
           correlationId={(error as ApiError)?.correlationId}
           onRetry={() => refetch()}
         />
@@ -264,7 +342,7 @@ export const AdminTransactionsPage: React.FC = () => {
         <EmptyState
           icon={CreditCard}
           title="No transactions found"
-          description="No transactions match the selected filters. Adjust your criteria or clear filters to view all records."
+          description="No transactions match the selected filters. Clear filters to view all records."
         />
       ) : (
         <Card className="border-border overflow-hidden">
@@ -272,12 +350,12 @@ export const AdminTransactionsPage: React.FC = () => {
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  <th className="py-3 px-4">Transaction ID</th>
+                  <th className="py-3 px-4">Reference ID</th>
                   <th className="py-3 px-4">Type</th>
                   <th className="py-3 px-4">Status</th>
                   <th className="py-3 px-4">Amount</th>
                   <th className="py-3 px-4">Reference</th>
-                  <th className="py-3 px-4">Created</th>
+                  <th className="py-3 px-4">Date</th>
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
@@ -285,10 +363,10 @@ export const AdminTransactionsPage: React.FC = () => {
                 {paged.items.map((tx) => (
                   <tr key={tx.id} className="hover:bg-surface/50 transition-colors">
                     <td className="py-3 px-4 font-mono text-xs font-medium text-foreground">
-                      {tx.id.slice(0, 8)}...{tx.id.slice(-4)}
+                      {tx.id.slice(0, 8)}...
                     </td>
                     <td className="py-3 px-4">
-                      <Badge variant="outline">{tx.type}</Badge>
+                      <Badge variant="outline">{formatTransactionType(tx.type)}</Badge>
                     </td>
                     <td className="py-3 px-4">{renderStatusBadge(tx.status)}</td>
                     <td className="py-3 px-4 font-bold tabular-nums text-foreground">
@@ -349,8 +427,8 @@ export const AdminTransactionsPage: React.FC = () => {
       <Dialog
         open={!!selectedTxId}
         onOpenChange={(open) => !open && setSelectedTxId(null)}
-        title="Transaction & Ledger Inspection"
-        description="Double-entry journals, immutable audit log events, and connected fraud evaluation."
+        title="Transaction details"
+        description="Details of this transaction and money movement."
         className="max-w-2xl max-h-[85vh] overflow-y-auto"
       >
         {isDetailLoading ? (
@@ -362,7 +440,7 @@ export const AdminTransactionsPage: React.FC = () => {
         ) : isDetailError ? (
           <ErrorCard
             title="Failed to load transaction details"
-            message={(detailError as ApiError)?.message || 'Could not retrieve transaction inspection data.'}
+            message={(detailError as ApiError)?.message || 'Could not retrieve transaction details.'}
             correlationId={(detailError as ApiError)?.correlationId}
             onRetry={() => setSelectedTxId(selectedTxId)}
           />
@@ -372,7 +450,7 @@ export const AdminTransactionsPage: React.FC = () => {
             <div className="p-4 rounded-xl bg-surface border border-border space-y-3">
               <div className="flex items-center justify-between">
                 <div>
-                  <span className="text-muted-foreground text-[11px] block font-medium">Transaction ID</span>
+                  <span className="text-muted-foreground text-[11px] block font-medium">Reference ID</span>
                   <span className="font-mono font-semibold text-sm text-foreground break-all">
                     {txDetail.transaction.id}
                   </span>
@@ -388,20 +466,22 @@ export const AdminTransactionsPage: React.FC = () => {
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2 border-t border-border">
                 <div>
                   <span className="text-muted-foreground block font-medium">Type</span>
-                  <Badge variant="outline" className="mt-0.5">{txDetail.transaction.type}</Badge>
+                  <Badge variant="outline" className="mt-0.5">
+                    {formatTransactionType(txDetail.transaction.type)}
+                  </Badge>
                 </div>
                 <div>
                   <span className="text-muted-foreground block font-medium">Status</span>
                   <div className="mt-0.5">{renderStatusBadge(txDetail.transaction.status)}</div>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block font-medium">User ID</span>
-                  <span className="font-mono text-foreground block mt-0.5 text-[11px] truncate">
-                    {txDetail.transaction.userId}
+                  <span className="text-muted-foreground block font-medium">Reference</span>
+                  <span className="text-foreground block mt-0.5 text-[11px] truncate">
+                    {txDetail.transaction.reference || '—'}
                   </span>
                 </div>
                 <div>
-                  <span className="text-muted-foreground block font-medium">Created</span>
+                  <span className="text-muted-foreground block font-medium">Date</span>
                   <span className="text-foreground block mt-0.5 text-[11px]">
                     {formatDateTime(txDetail.transaction.createdAt)}
                   </span>
@@ -409,47 +489,37 @@ export const AdminTransactionsPage: React.FC = () => {
               </div>
             </div>
 
-            {/* Double-Entry Ledger Entries */}
+            {/* Money Movement Section */}
             <div>
               <div className="flex items-center gap-1.5 font-semibold text-sm text-foreground mb-2">
-                <BookOpen className="h-4 w-4 text-primary" />
-                <span>Double-Entry Ledger Entries</span>
+                <ArrowRightLeft className="h-4 w-4 text-primary" />
+                <span>Money movement</span>
               </div>
               {txDetail.ledgerEntries.length === 0 ? (
                 <p className="text-muted-foreground text-xs italic p-3 bg-surface rounded-xl border border-border">
-                  No ledger journal entries recorded for this transaction.
+                  No money movement recorded for this transaction.
                 </p>
               ) : (
                 <div className="border border-border rounded-xl overflow-hidden">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
-                      <tr className="border-b border-border bg-surface text-muted-foreground font-semibold uppercase tracking-wider text-[10px]">
-                        <th className="py-2 px-3">Entry ID</th>
-                        <th className="py-2 px-3">Journal Kind</th>
-                        <th className="py-2 px-3">Account ID</th>
-                        <th className="py-2 px-3">Direction</th>
-                        <th className="py-2 px-3 text-right">Amount</th>
+                      <tr className="border-b border-border bg-surface text-muted-foreground font-semibold uppercase tracking-wider text-[11px]">
+                        <th className="py-2.5 px-3">From</th>
+                        <th className="py-2.5 px-3">To</th>
+                        <th className="py-2.5 px-3 text-right">Amount</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-border">
-                      {txDetail.ledgerEntries.map((entry) => (
-                        <tr key={entry.entryId} className="hover:bg-surface/50 font-mono text-[11px]">
-                          <td className="py-2 px-3 text-muted-foreground">{entry.entryId.slice(0, 8)}...</td>
-                          <td className="py-2 px-3 text-foreground font-sans font-medium">{entry.journalKind}</td>
-                          <td className="py-2 px-3 text-muted-foreground">{entry.accountId.slice(0, 8)}...</td>
-                          <td className="py-2 px-3">
-                            <span
-                              className={`px-1.5 py-0.5 rounded text-[10px] font-bold ${
-                                entry.direction === 'CREDIT'
-                                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                                  : 'bg-red-50 text-red-700 border border-red-200'
-                              }`}
-                            >
-                              {entry.direction}
-                            </span>
+                      {getMoneyMovements(txDetail.ledgerEntries).map((movement) => (
+                        <tr key={movement.id} className="hover:bg-surface/50 text-xs">
+                          <td className="py-2.5 px-3 font-medium text-foreground">
+                            {movement.from}
                           </td>
-                          <td className="py-2 px-3 text-right font-sans font-bold tabular-nums">
-                            {formatINR(entry.amountMinor)}
+                          <td className="py-2.5 px-3 font-medium text-foreground">
+                            {movement.to}
+                          </td>
+                          <td className="py-2.5 px-3 text-right font-bold tabular-nums text-foreground">
+                            {formatINR(movement.amountMinor)}
                           </td>
                         </tr>
                       ))}
@@ -459,47 +529,42 @@ export const AdminTransactionsPage: React.FC = () => {
               )}
             </div>
 
-            {/* Fraud Alert Section */}
+            {/* Safety Review Section */}
             <div>
               <div className="flex items-center gap-1.5 font-semibold text-sm text-foreground mb-2">
                 <ShieldAlert className="h-4 w-4 text-amber-500" />
-                <span>Fraud Investigation Status</span>
+                <span>Safety review</span>
               </div>
               {txDetail.fraudAlert ? (
                 <div className="p-3.5 rounded-xl border border-amber-200 bg-amber-50/50 space-y-2">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="font-semibold text-amber-900">
-                        Alert #{txDetail.fraudAlert.alertId.slice(0, 8)}
+                        Review #{txDetail.fraudAlert.alertId.slice(0, 8)}
                       </span>
                       <span className="px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                        Risk Score: {txDetail.fraudAlert.riskScore}/100
+                        Risk score: {txDetail.fraudAlert.riskScore}/100
                       </span>
-                      <Badge variant="held">{txDetail.fraudAlert.status || 'OPEN'}</Badge>
+                      <Badge variant="held">{txDetail.fraudAlert.status === 'APPROVED' ? 'Approved' : txDetail.fraudAlert.status === 'REJECTED' ? 'Declined' : 'Waiting for review'}</Badge>
                     </div>
                     <Link
                       to={`/admin/alerts/${txDetail.fraudAlert.alertId}`}
                       className="inline-flex items-center gap-1 font-semibold text-primary hover:underline text-xs"
                     >
-                      <span>Open Review</span>
+                      <span>Open review</span>
                       <ExternalLink className="h-3 w-3" />
                     </Link>
                   </div>
-                  {txDetail.fraudAlert.triggeredRules && (
-                    <p className="text-[11px] text-amber-800">
-                      <strong>Rules Triggered:</strong> {txDetail.fraudAlert.triggeredRules}
-                    </p>
-                  )}
                   {txDetail.fraudAlert.decisionNote && (
                     <p className="text-[11px] text-amber-900 italic">
-                      <strong>Decision Note:</strong> {txDetail.fraudAlert.decisionNote}
+                      <strong>Review note:</strong> {txDetail.fraudAlert.decisionNote}
                     </p>
                   )}
                 </div>
               ) : (
                 <div className="p-3 rounded-xl bg-surface border border-border text-muted-foreground flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-emerald-600" />
-                  <span>No fraud flags or holds triggered. Cleared by automated rules.</span>
+                  <span>No safety flags or holds. Cleared automatically.</span>
                 </div>
               )}
             </div>
@@ -508,11 +573,11 @@ export const AdminTransactionsPage: React.FC = () => {
             <div>
               <div className="flex items-center gap-1.5 font-semibold text-sm text-foreground mb-2">
                 <History className="h-4 w-4 text-primary" />
-                <span>Related Audit Trail ({txDetail.auditLogs.length})</span>
+                <span>Activity history ({txDetail.auditLogs.length})</span>
               </div>
               {txDetail.auditLogs.length === 0 ? (
                 <p className="text-muted-foreground text-xs italic p-3 bg-surface rounded-xl border border-border">
-                  No direct audit events logged for this transaction ID.
+                  No activity history logged for this transaction.
                 </p>
               ) : (
                 <div className="space-y-2 max-h-40 overflow-y-auto">
@@ -523,20 +588,15 @@ export const AdminTransactionsPage: React.FC = () => {
                     >
                       <div>
                         <div className="font-semibold text-foreground flex items-center gap-1.5">
-                          <span>{log.action}</span>
+                          <span>{formatAuditAction(log.action)}</span>
                           <span
                             className={`px-1.5 py-0.2 rounded text-[10px] font-bold ${
                               log.outcome === 'SUCCESS' ? 'text-emerald-700 bg-emerald-50' : 'text-red-700 bg-red-50'
                             }`}
                           >
-                            {log.outcome}
+                            {log.outcome === 'SUCCESS' ? 'Successful' : 'Failed'}
                           </span>
                         </div>
-                        {log.correlationId && (
-                          <span className="font-mono text-[10px] text-muted-foreground block mt-0.5">
-                            corr: {log.correlationId}
-                          </span>
-                        )}
                       </div>
                       <span className="text-muted-foreground text-[11px] whitespace-nowrap">
                         {formatDateTime(log.createdAt)}
