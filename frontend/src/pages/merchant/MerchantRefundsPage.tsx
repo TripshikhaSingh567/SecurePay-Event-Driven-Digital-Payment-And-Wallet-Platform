@@ -52,10 +52,10 @@ export const MerchantRefundsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Customer Refunds
+            Refunds
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Audit log of all ledger reversals and customer refunds issued by your merchant account.
+            A record of all refunds issued to your customers.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -76,9 +76,9 @@ export const MerchantRefundsPage: React.FC = () => {
         <CardHeader className="border-b border-border/60">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base">Refunds Log</CardTitle>
+              <CardTitle className="text-base">All refunds</CardTitle>
               <CardDescription>
-                Showing {items.length} of {pagedData?.totalElements ?? 0} reversal records
+                Showing {items.length} of {pagedData?.totalElements ?? 0} refunds
               </CardDescription>
             </div>
           </div>
@@ -90,7 +90,7 @@ export const MerchantRefundsPage: React.FC = () => {
                 title="Failed to load refunds"
                 message={
                   (error as ApiError)?.message ||
-                  'Could not retrieve refunds from the server.'
+                  'Could not retrieve refunds. Please try again.'
                 }
                 correlationId={(error as ApiError)?.correlationId}
                 onRetry={() => refetch()}
@@ -105,8 +105,8 @@ export const MerchantRefundsPage: React.FC = () => {
             <div className="py-12">
               <EmptyState
                 icon={RotateCcw}
-                title="No refunds recorded"
-                description="When you issue refunds from customer payments, the double-entry reversal details will be listed here."
+                title="No refunds recorded yet"
+                description="When you issue refunds from customer payments, they will appear here."
               />
             </div>
           ) : (
@@ -118,7 +118,7 @@ export const MerchantRefundsPage: React.FC = () => {
                     <th className="py-3 px-4">Amount</th>
                     <th className="py-3 px-4">Reason</th>
                     <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Original Tx ID</th>
+                    <th className="py-3 px-4">Payment reference</th>
                     <th className="py-3 px-4">Date</th>
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
@@ -134,7 +134,7 @@ export const MerchantRefundsPage: React.FC = () => {
                         <span className="block font-semibold">
                           {r.customerName || 'Customer'}
                         </span>
-                        <span className="text-xs text-muted-foreground font-mono">
+                        <span className="text-xs text-muted-foreground">
                           {r.maskedCustomerEmail}
                         </span>
                       </td>
@@ -149,7 +149,7 @@ export const MerchantRefundsPage: React.FC = () => {
                           variant={r.status === 'COMPLETED' ? 'successful' : 'failed'}
                           statusDot
                         >
-                          {r.status}
+                          {r.status === 'COMPLETED' ? 'Completed' : 'Failed'}
                         </Badge>
                       </td>
                       <td className="py-3.5 px-4 font-mono text-[11px] text-muted-foreground">
@@ -219,18 +219,15 @@ export const MerchantRefundsPage: React.FC = () => {
       <Dialog
         open={Boolean(selectedRefund)}
         onOpenChange={(open) => !open && setSelectedRefund(null)}
-        title="Refund Details"
-        description="Double-entry ledger reversal record."
+        title="Refund details"
+        description="Details of this customer refund."
       >
         {selectedRefund && (
           <div className="space-y-4 text-xs">
             <div className="p-3.5 rounded-xl bg-surface border border-border text-center space-y-1">
-              <span className="text-muted-foreground font-medium block">Refunded Amount</span>
+              <span className="text-muted-foreground font-medium block">Refunded amount</span>
               <span className="text-2xl font-extrabold tabular-nums text-rose-600 block">
                 - {formatINR(selectedRefund.amountMinor)}
-              </span>
-              <span className="text-[11px] text-muted-foreground font-mono">
-                {selectedRefund.amountMinor.toLocaleString()} paise reversed to customer wallet
               </span>
             </div>
 
@@ -248,43 +245,37 @@ export const MerchantRefundsPage: React.FC = () => {
                   variant={selectedRefund.status === 'COMPLETED' ? 'successful' : 'failed'}
                   statusDot
                 >
-                  {selectedRefund.status}
+                  {selectedRefund.status === 'COMPLETED' ? 'Completed' : 'Failed'}
                 </Badge>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Refund Audit Reason</span>
+                <span className="text-muted-foreground font-medium">Reason for refund</span>
                 <span className="font-medium text-foreground max-w-xs text-right break-words">
                   {selectedRefund.reason}
                 </span>
               </div>
               {selectedRefund.notes && (
                 <div className="flex justify-between py-1.5">
-                  <span className="text-muted-foreground font-medium">Internal Notes</span>
+                  <span className="text-muted-foreground font-medium">Notes</span>
                   <span className="text-muted-foreground max-w-xs text-right break-words">
                     {selectedRefund.notes}
                   </span>
                 </div>
               )}
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Refund Record ID</span>
+                <span className="text-muted-foreground font-medium">Reference ID</span>
                 <span className="font-mono text-[11px] text-foreground select-all">
                   {selectedRefund.id}
                 </span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Original Transaction ID</span>
+                <span className="text-muted-foreground font-medium">Payment reference</span>
                 <span className="font-mono text-[11px] text-foreground select-all">
                   {selectedRefund.originalTransactionId}
                 </span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Refund Ledger Tx ID</span>
-                <span className="font-mono text-[11px] text-foreground select-all">
-                  {selectedRefund.refundTransactionId}
-                </span>
-              </div>
-              <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Created At</span>
+                <span className="text-muted-foreground font-medium">Date</span>
                 <span className="text-foreground">
                   {new Date(selectedRefund.createdAt).toLocaleString('en-IN', {
                     dateStyle: 'medium',

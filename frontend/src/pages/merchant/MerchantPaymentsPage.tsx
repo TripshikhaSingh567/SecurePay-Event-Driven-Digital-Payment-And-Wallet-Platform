@@ -118,7 +118,7 @@ export const MerchantPaymentsPage: React.FC = () => {
     const parsed = parseRupeesToPaise(refundAmountRupees);
     if (!parsed.valid) {
       setRefundError({
-        title: 'Invalid Refund Amount',
+        title: 'Invalid refund amount',
         message: parsed.error || 'Please enter a valid amount.',
       });
       return;
@@ -127,7 +127,7 @@ export const MerchantPaymentsPage: React.FC = () => {
     const amountValidation = validateRefundAmount(parsed.paise, refundPaymentMinorLimit);
     if (!amountValidation.valid) {
       setRefundError({
-        title: 'Amount Exceeds Refundable Limit',
+        title: 'Amount exceeds refundable limit',
         message: amountValidation.error || 'Invalid amount.',
       });
       return;
@@ -137,7 +137,7 @@ export const MerchantPaymentsPage: React.FC = () => {
     const reasonValidation = validateRefundReason(refundReason);
     if (!reasonValidation.valid) {
       setRefundError({
-        title: 'Reason Required',
+        title: 'Reason required',
         message: reasonValidation.error || 'Refund reason is required.',
       });
       return;
@@ -147,7 +147,7 @@ export const MerchantPaymentsPage: React.FC = () => {
     const notesValidation = validateRefundNotes(refundNotes);
     if (!notesValidation.valid) {
       setRefundError({
-        title: 'Notes Too Long',
+        title: 'Notes too long',
         message: notesValidation.error || 'Notes cannot exceed 500 characters.',
       });
       return;
@@ -211,31 +211,31 @@ export const MerchantPaymentsPage: React.FC = () => {
       case 'SUCCESSFUL':
         return (
           <Badge variant="successful" statusDot>
-            SUCCESSFUL
+            Successful
           </Badge>
         );
       case 'HELD':
         return (
           <Badge variant="held" statusDot>
-            HELD
+            Held
           </Badge>
         );
       case 'PENDING':
         return (
           <Badge variant="pending" statusDot>
-            PENDING
+            Pending
           </Badge>
         );
       case 'FAILED':
         return (
           <Badge variant="failed" statusDot>
-            FAILED
+            Failed
           </Badge>
         );
       case 'REVERSED':
         return (
           <Badge variant="reversed" statusDot>
-            REVERSED
+            Returned to you
           </Badge>
         );
       default:
@@ -252,10 +252,10 @@ export const MerchantPaymentsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Customer Payments
+            Payments
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            View successful customer wallet payments and initiate ledger-backed refunds.
+            View payments received from customers and issue refunds.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -276,7 +276,7 @@ export const MerchantPaymentsPage: React.FC = () => {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              Search Reference / ID
+              Search by reference or customer
             </label>
             <div className="relative">
               <Search className="h-4 w-4 absolute left-3 top-2.5 text-muted-foreground" />
@@ -295,7 +295,7 @@ export const MerchantPaymentsPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              Status Filter
+              Status
             </label>
             <select
               value={statusFilter}
@@ -305,7 +305,7 @@ export const MerchantPaymentsPage: React.FC = () => {
               }}
               className="w-full h-9 rounded-xl border border-input bg-card px-3 py-1.5 text-xs text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
             >
-              <option value="ALL">All Statuses</option>
+              <option value="ALL">All</option>
               <option value="SUCCESSFUL">Successful</option>
               <option value="HELD">Held</option>
               <option value="PENDING">Pending</option>
@@ -315,7 +315,7 @@ export const MerchantPaymentsPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              From Date
+              From date
             </label>
             <Input
               type="date"
@@ -330,7 +330,7 @@ export const MerchantPaymentsPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">
-              To Date
+              To date
             </label>
             <Input
               type="date"
@@ -350,9 +350,9 @@ export const MerchantPaymentsPage: React.FC = () => {
         <CardHeader className="border-b border-border/60">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base">Payments Log</CardTitle>
+              <CardTitle className="text-base">All payments</CardTitle>
               <CardDescription>
-                Showing {items.length} of {pagedData?.totalElements ?? 0} transactions
+                Showing {items.length} of {pagedData?.totalElements ?? 0} payments
               </CardDescription>
             </div>
           </div>
@@ -364,7 +364,7 @@ export const MerchantPaymentsPage: React.FC = () => {
                 title="Failed to load payments"
                 message={
                   (error as ApiError)?.message ||
-                  'Could not retrieve payments list from the server.'
+                  'Could not retrieve payments. Please try again.'
                 }
                 correlationId={(error as ApiError)?.correlationId}
                 onRetry={() => refetch()}
@@ -379,8 +379,8 @@ export const MerchantPaymentsPage: React.FC = () => {
             <div className="py-12">
               <EmptyState
                 icon={CreditCard}
-                title="No customer payments found"
-                description="When customers pay your payment requests, transactions will appear here with full refundable amounts."
+                title="No payments found"
+                description="When customers pay using your payment codes, payments will appear here."
               />
             </div>
           ) : (
@@ -409,7 +409,7 @@ export const MerchantPaymentsPage: React.FC = () => {
                         <span className="block font-semibold">
                           {tx.customerName || 'Customer'}
                         </span>
-                        <span className="text-xs text-muted-foreground font-mono">
+                        <span className="text-xs text-muted-foreground">
                           {tx.maskedCustomerEmail}
                         </span>
                       </td>
@@ -504,18 +504,18 @@ export const MerchantPaymentsPage: React.FC = () => {
       <Dialog
         open={Boolean(selectedTxId)}
         onOpenChange={(open) => !open && setSelectedTxId(null)}
-        title="Payment Details"
-        description="Detailed record of customer transaction and historical refunds."
+        title="Payment details"
+        description="Details of this payment and any refunds."
       >
         {isDetailLoading || !paymentDetail ? (
           <div className="py-8 text-center text-sm text-muted-foreground">
             <RefreshCw className="h-6 w-6 animate-spin mx-auto text-primary mb-2" />
-            Loading transaction details...
+            Loading payment details...
           </div>
         ) : (
           <div className="space-y-4 text-xs">
             <div className="p-3.5 rounded-xl bg-surface border border-border text-center space-y-1">
-              <span className="text-muted-foreground font-medium block">Total Collected</span>
+              <span className="text-muted-foreground font-medium block">Total collected</span>
               <span className="text-2xl font-extrabold tabular-nums text-foreground block">
                 {formatINR(paymentDetail.amountMinor)}
               </span>
@@ -543,7 +543,7 @@ export const MerchantPaymentsPage: React.FC = () => {
               </div>
               {paymentDetail.paymentRequestReference && (
                 <div className="flex justify-between py-1.5">
-                  <span className="text-muted-foreground font-medium">Payment Request Ref</span>
+                  <span className="text-muted-foreground font-medium">Payment request reference</span>
                   <span className="text-foreground">{paymentDetail.paymentRequestReference}</span>
                 </div>
               )}
@@ -552,13 +552,13 @@ export const MerchantPaymentsPage: React.FC = () => {
                 <span>{renderStatusBadge(paymentDetail.status)}</span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Transaction ID</span>
+                <span className="text-muted-foreground font-medium">Reference ID</span>
                 <span className="font-mono text-[11px] text-foreground select-all">
                   {paymentDetail.id}
                 </span>
               </div>
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Created At</span>
+                <span className="text-muted-foreground font-medium">Created</span>
                 <span className="text-foreground">
                   {new Date(paymentDetail.createdAt).toLocaleString('en-IN', {
                     dateStyle: 'medium',
@@ -572,7 +572,7 @@ export const MerchantPaymentsPage: React.FC = () => {
             <div className="pt-2">
               <h4 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-1.5">
                 <RotateCcw className="h-3.5 w-3.5" />
-                Refund History ({paymentDetail.refunds?.length || 0})
+                Refund history ({paymentDetail.refunds?.length || 0})
               </h4>
               {!paymentDetail.refunds || paymentDetail.refunds.length === 0 ? (
                 <p className="text-[11px] text-muted-foreground italic py-2">
@@ -593,7 +593,7 @@ export const MerchantPaymentsPage: React.FC = () => {
                           variant={ref.status === 'COMPLETED' ? 'successful' : 'failed'}
                           className="text-[10px] h-5"
                         >
-                          {ref.status}
+                          {ref.status === 'COMPLETED' ? 'Completed' : 'Failed'}
                         </Badge>
                       </div>
                       <p className="text-foreground font-medium">Reason: {ref.reason}</p>
@@ -634,7 +634,7 @@ export const MerchantPaymentsPage: React.FC = () => {
                   className="bg-rose-600 hover:bg-rose-700 text-white"
                 >
                   <RotateCcw className="h-3.5 w-3.5 mr-1" />
-                  Initiate Refund
+                  Refund
                 </Button>
               )}
             </div>
@@ -646,8 +646,8 @@ export const MerchantPaymentsPage: React.FC = () => {
       <Dialog
         open={Boolean(refundingPayment)}
         onOpenChange={(open) => !open && setRefundingPayment(null)}
-        title="Initiate Customer Refund"
-        description="Issue a full or partial refund to the customer's wallet via a double-entry ledger reversal."
+        title="Issue refund"
+        description="Refund all or part of this payment to your customer."
       >
         {refundingPayment && (
           <form onSubmit={handleRefundSubmit} className="space-y-4 pt-1">
@@ -671,7 +671,7 @@ export const MerchantPaymentsPage: React.FC = () => {
                 </span>
               </div>
               <div className="text-right">
-                <span className="text-muted-foreground block font-medium">Max Refundable</span>
+                <span className="text-muted-foreground block font-medium">Max refundable</span>
                 <span className="font-bold text-emerald-600 tabular-nums text-sm">
                   {formatINR(refundingPayment.refundableMinor)}
                 </span>
@@ -680,7 +680,7 @@ export const MerchantPaymentsPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1">
-                Refund Amount (₹ Rupees) <span className="text-rose-500">*</span>
+                Refund amount (₹) <span className="text-rose-500">*</span>
               </label>
               <Input
                 type="text"
@@ -697,11 +697,11 @@ export const MerchantPaymentsPage: React.FC = () => {
 
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1">
-                Refund Reason <span className="text-rose-500">*</span>
+                Reason for refund <span className="text-rose-500">*</span>
               </label>
               <Input
                 type="text"
-                placeholder="e.g. Customer requested cancellation / order returned"
+                placeholder="e.g. Order returned or cancelled by customer"
                 maxLength={200}
                 value={refundReason}
                 onChange={(e) => setRefundReason(e.target.value)}
@@ -709,17 +709,17 @@ export const MerchantPaymentsPage: React.FC = () => {
                 disabled={refundSubmitting || isMaintenanceActive}
               />
               <p className="text-[11px] text-muted-foreground mt-1">
-                Required audit reason (max 200 characters).
+                Max 200 characters.
               </p>
             </div>
 
             <div>
               <label className="block text-xs font-semibold text-foreground mb-1">
-                Internal Notes (Optional)
+                Notes (optional)
               </label>
               <Input
                 type="text"
-                placeholder="Optional notes for internal tracking"
+                placeholder="Optional notes for your records"
                 maxLength={500}
                 value={refundNotes}
                 onChange={(e) => setRefundNotes(e.target.value)}
@@ -734,7 +734,7 @@ export const MerchantPaymentsPage: React.FC = () => {
             <div className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2">
               <AlertCircle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
               <p>
-                This will deduct funds from your merchant wallet and reverse them directly to the customer's wallet in a new double-entry ledger journal. This action is irreversible.
+                This sends the money back to your customer from your wallet and cannot be undone.
               </p>
             </div>
 
@@ -755,10 +755,10 @@ export const MerchantPaymentsPage: React.FC = () => {
                 {refundSubmitting ? (
                   <>
                     <RefreshCw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                    Processing Refund...
+                    Processing refund...
                   </>
                 ) : (
-                  'Confirm & Refund'
+                  'Confirm refund'
                 )}
               </Button>
             </div>

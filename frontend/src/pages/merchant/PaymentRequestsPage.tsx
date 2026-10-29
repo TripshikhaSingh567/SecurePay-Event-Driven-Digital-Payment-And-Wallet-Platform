@@ -96,8 +96,8 @@ export const PaymentRequestsPage: React.FC = () => {
     const parsedAmount = parseRupeesToPaise(amountRupees);
     if (!parsedAmount.valid) {
       setCreateError({
-        title: 'Invalid Amount',
-        message: parsedAmount.error || 'Please enter a valid amount in Rupees.',
+        title: 'Invalid amount',
+        message: parsedAmount.error || 'Please enter a valid amount in rupees.',
       });
       return;
     }
@@ -106,7 +106,7 @@ export const PaymentRequestsPage: React.FC = () => {
     const refValidation = validatePaymentRequestReference(reference);
     if (!refValidation.valid) {
       setCreateError({
-        title: 'Invalid Reference',
+        title: 'Invalid reference',
         message: refValidation.error || 'Reference is required.',
       });
       return;
@@ -116,7 +116,7 @@ export const PaymentRequestsPage: React.FC = () => {
     const descValidation = validatePaymentRequestDescription(description);
     if (!descValidation.valid) {
       setCreateError({
-        title: 'Invalid Description',
+        title: 'Invalid description',
         message: descValidation.error || 'Description is invalid.',
       });
       return;
@@ -127,7 +127,7 @@ export const PaymentRequestsPage: React.FC = () => {
     const expValidation = validatePaymentRequestExpiry(minutes);
     if (!expValidation.valid) {
       setCreateError({
-        title: 'Invalid Expiration',
+        title: 'Invalid expiration',
         message: expValidation.error || 'Expiry must be between 5 and 1440 minutes.',
       });
       return;
@@ -195,37 +195,46 @@ export const PaymentRequestsPage: React.FC = () => {
       case 'OPEN':
         return (
           <Badge variant="pending" statusDot>
-            OPEN
+            Open
           </Badge>
         );
       case 'PROCESSING':
         return (
           <Badge variant="default" statusDot>
-            PROCESSING
+            Processing
           </Badge>
         );
       case 'PAID':
         return (
           <Badge variant="successful" statusDot>
-            PAID
+            Paid
           </Badge>
         );
       case 'EXPIRED':
         return (
           <Badge variant="reversed" statusDot>
-            EXPIRED
+            Expired
           </Badge>
         );
       case 'CANCELLED':
         return (
           <Badge variant="failed" statusDot>
-            CANCELLED
+            Cancelled
           </Badge>
         );
       default:
         return <Badge variant="outline">{status}</Badge>;
     }
   };
+
+  const filterOptions = [
+    { key: 'ALL', label: 'All' },
+    { key: 'OPEN', label: 'Open' },
+    { key: 'PROCESSING', label: 'Processing' },
+    { key: 'PAID', label: 'Paid' },
+    { key: 'EXPIRED', label: 'Expired' },
+    { key: 'CANCELLED', label: 'Cancelled' },
+  ];
 
   const items = pagedData?.items || [];
   const totalPages = pagedData?.totalPages || 0;
@@ -236,10 +245,10 @@ export const PaymentRequestsPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Payment Requests
+            Payment requests
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Generate unambiguous 12-character payment codes for customers to pay from their wallets.
+            Create and manage payment codes for your customers.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -251,7 +260,7 @@ export const PaymentRequestsPage: React.FC = () => {
             }}
           >
             <PlusCircle className="mr-1.5 h-4 w-4" />
-            Create Payment Request
+            Create payment request
           </Button>
           <Button
             size="sm"
@@ -266,18 +275,18 @@ export const PaymentRequestsPage: React.FC = () => {
 
       {/* Status Filter Tabs */}
       <div className="flex flex-wrap items-center gap-2">
-        {['ALL', 'OPEN', 'PROCESSING', 'PAID', 'EXPIRED', 'CANCELLED'].map((st) => (
+        {filterOptions.map((opt) => (
           <Button
-            key={st}
+            key={opt.key}
             size="sm"
-            variant={statusFilter === st ? 'default' : 'outline'}
+            variant={statusFilter === opt.key ? 'default' : 'outline'}
             onClick={() => {
-              setStatusFilter(st);
+              setStatusFilter(opt.key);
               setPage(0);
             }}
             className="text-xs h-8"
           >
-            {st}
+            {opt.label}
           </Button>
         ))}
       </div>
@@ -287,7 +296,7 @@ export const PaymentRequestsPage: React.FC = () => {
         <CardHeader className="border-b border-border/60">
           <div className="flex items-center justify-between">
             <div>
-              <CardTitle className="text-base">Requests Log</CardTitle>
+              <CardTitle className="text-base">All requests</CardTitle>
               <CardDescription>
                 Showing {items.length} of {pagedData?.totalElements ?? 0} payment requests
               </CardDescription>
@@ -301,7 +310,7 @@ export const PaymentRequestsPage: React.FC = () => {
                 title="Failed to load payment requests"
                 message={
                   (error as ApiError)?.message ||
-                  'Could not retrieve payment requests from the server.'
+                  'Could not retrieve payment requests. Please try again.'
                 }
                 correlationId={(error as ApiError)?.correlationId}
                 onRetry={() => refetch()}
@@ -319,7 +328,7 @@ export const PaymentRequestsPage: React.FC = () => {
                 title="No payment requests found"
                 description={
                   statusFilter === 'ALL'
-                    ? "You haven't generated any payment requests yet. Create a request to collect payments from customers."
+                    ? "You haven't created any payment requests yet. Create a request to collect payments from customers."
                     : `No payment requests matching status "${statusFilter}".`
                 }
                 action={
@@ -332,7 +341,7 @@ export const PaymentRequestsPage: React.FC = () => {
                     }}
                   >
                     <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
-                    Create Payment Request
+                    Create payment request
                   </Button>
                 }
               />
@@ -342,12 +351,12 @@ export const PaymentRequestsPage: React.FC = () => {
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <th className="py-3 px-4">Payment Code</th>
-                    <th className="py-3 px-4">Reference &amp; Note</th>
+                    <th className="py-3 px-4">Payment code</th>
+                    <th className="py-3 px-4">Reference &amp; note</th>
                     <th className="py-3 px-4">Amount</th>
                     <th className="py-3 px-4">Status</th>
-                    <th className="py-3 px-4">Expires At</th>
-                    <th className="py-3 px-4">Created At</th>
+                    <th className="py-3 px-4">Expires</th>
+                    <th className="py-3 px-4">Created</th>
                     <th className="py-3 px-4 text-right">Actions</th>
                   </tr>
                 </thead>
@@ -462,8 +471,8 @@ export const PaymentRequestsPage: React.FC = () => {
       <Dialog
         open={isCreateOpen}
         onOpenChange={setIsCreateOpen}
-        title="Create Payment Request"
-        description="Generate a secure payment code for a customer to complete payment from their SecurePay wallet."
+        title="Create payment request"
+        description="Generate a payment code for your customer to pay from their wallet."
       >
         <form onSubmit={handleCreateSubmit} className="space-y-4 pt-1">
           {createError && (
@@ -476,7 +485,7 @@ export const PaymentRequestsPage: React.FC = () => {
 
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">
-              Amount (₹ Rupees) <span className="text-rose-500">*</span>
+              Amount (₹) <span className="text-rose-500">*</span>
             </label>
             <Input
               type="text"
@@ -487,13 +496,13 @@ export const PaymentRequestsPage: React.FC = () => {
               disabled={createSubmitting}
             />
             <p className="text-[11px] text-muted-foreground mt-1">
-              Converted to minor integer units (paise). Min ₹1.00, Max ₹10,000.00.
+              Min ₹1.00 · Max ₹10,000.00
             </p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">
-              Reference / Invoice ID <span className="text-rose-500">*</span>
+              Reference or invoice <span className="text-rose-500">*</span>
             </label>
             <Input
               type="text"
@@ -505,30 +514,30 @@ export const PaymentRequestsPage: React.FC = () => {
               disabled={createSubmitting}
             />
             <p className="text-[11px] text-muted-foreground mt-1">
-              Max 80 characters. Visible to the customer during checkout.
+              Visible to the customer when paying (max 80 characters).
             </p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">
-              Description (Optional)
+              Description (optional)
             </label>
             <Input
               type="text"
-              placeholder="e.g. Premium Subscription renewal"
+              placeholder="e.g. Monthly maintenance"
               maxLength={140}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               disabled={createSubmitting}
             />
             <p className="text-[11px] text-muted-foreground mt-1">
-              Max 140 characters.
+              Optional note (max 140 characters).
             </p>
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">
-              Expiration (Minutes) <span className="text-rose-500">*</span>
+              Expires in (minutes) <span className="text-rose-500">*</span>
             </label>
             <Input
               type="number"
@@ -540,7 +549,7 @@ export const PaymentRequestsPage: React.FC = () => {
               disabled={createSubmitting}
             />
             <p className="text-[11px] text-muted-foreground mt-1">
-              Default 60 minutes. Allowed range: 5 to 1440 minutes (24 hours).
+              How long the customer has to pay (5 to 1440 minutes). Default 60 minutes.
             </p>
           </div>
 
@@ -557,10 +566,10 @@ export const PaymentRequestsPage: React.FC = () => {
               {createSubmitting ? (
                 <>
                   <RefreshCw className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-                  Generating...
+                  Creating...
                 </>
               ) : (
-                'Generate Code'
+                'Create request'
               )}
             </Button>
           </div>
@@ -571,14 +580,14 @@ export const PaymentRequestsPage: React.FC = () => {
       <Dialog
         open={Boolean(createdRequest)}
         onOpenChange={(open) => !open && setCreatedRequest(null)}
-        title="Payment Request Generated"
-        description="Share this 12-character payment code with your customer."
+        title="Payment request created"
+        description="Share this code with your customer."
       >
         {createdRequest && (
           <div className="space-y-4 pt-2">
             <div className="p-4 rounded-2xl bg-surface border border-border text-center space-y-2">
               <span className="text-xs uppercase tracking-wider font-semibold text-muted-foreground block">
-                Payment Code
+                Payment code
               </span>
               <div className="font-mono text-3xl font-extrabold tracking-widest text-primary select-all">
                 {createdRequest.code}
@@ -592,12 +601,12 @@ export const PaymentRequestsPage: React.FC = () => {
                 {copiedCode ? (
                   <>
                     <Check className="h-3.5 w-3.5 mr-1 text-emerald-600" />
-                    Copied to Clipboard!
+                    Copied to clipboard
                   </>
                 ) : (
                   <>
                     <Copy className="h-3.5 w-3.5 mr-1" />
-                    Copy Code
+                    Copy code
                   </>
                 )}
               </Button>
@@ -621,7 +630,7 @@ export const PaymentRequestsPage: React.FC = () => {
                 </div>
               )}
               <div className="flex justify-between py-1.5">
-                <span className="text-muted-foreground font-medium">Expires At</span>
+                <span className="text-muted-foreground font-medium">Expires</span>
                 <span className="text-muted-foreground">
                   {new Date(createdRequest.expiresAt).toLocaleString('en-IN', {
                     dateStyle: 'medium',
@@ -644,8 +653,8 @@ export const PaymentRequestsPage: React.FC = () => {
       <Dialog
         open={Boolean(cancellingRequest)}
         onOpenChange={(open) => !open && setCancellingRequest(null)}
-        title="Cancel Payment Request"
-        description="Are you sure you want to cancel this payment request? Once cancelled, customers will not be able to pay it."
+        title="Cancel payment request"
+        description="Are you sure you want to cancel this payment request? Your customer will no longer be able to pay it."
       >
         {cancellingRequest && (
           <div className="space-y-4 pt-1">
@@ -660,7 +669,7 @@ export const PaymentRequestsPage: React.FC = () => {
             <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-start gap-2.5">
               <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 mt-0.5" />
               <div>
-                <p className="font-semibold">Cancelling Code: {cancellingRequest.code}</p>
+                <p className="font-semibold">Cancelling code: {cancellingRequest.code}</p>
                 <p className="mt-0.5">
                   Amount: {formatINR(cancellingRequest.amountMinor)} &bull; Reference: {cancellingRequest.reference}
                 </p>
@@ -674,7 +683,7 @@ export const PaymentRequestsPage: React.FC = () => {
                 onClick={() => setCancellingRequest(null)}
                 disabled={cancelSubmitting}
               >
-                Keep Request
+                Keep request
               </Button>
               <Button
                 variant="destructive"
@@ -687,7 +696,7 @@ export const PaymentRequestsPage: React.FC = () => {
                     Cancelling...
                   </>
                 ) : (
-                  'Confirm Cancel'
+                  'Cancel request'
                 )}
               </Button>
             </div>

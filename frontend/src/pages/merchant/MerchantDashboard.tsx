@@ -17,7 +17,6 @@ import {
   Clock,
   Wallet,
   RefreshCw,
-  Building2,
   ChevronRight,
   BarChart3,
 } from 'lucide-react';
@@ -36,10 +35,6 @@ import {
 export const MerchantDashboard: React.FC = () => {
   const { profile, loading, isAuthenticated } = useAuth();
   const isAuthReady = !loading && isAuthenticated;
-
-  const maskedSub = profile?.sub
-    ? `${profile.sub.slice(0, 8)}...${profile.sub.slice(-4)}`
-    : 'Unknown';
 
   // 1. Fetch real summary from /api/merchant/summary
   const {
@@ -89,19 +84,19 @@ export const MerchantDashboard: React.FC = () => {
   const recentPayments = paymentsData?.items || [];
   const recentRefunds = refundsData?.items || [];
 
-  // Monthly chart data: convert paise to rupees for axis display
+  // Monthly chart data: convert minor units to rupees for axis display
   const chartData = (summary?.monthlySeries || []).map((item) => ({
     month: item.month,
     grossRupees: item.grossMinor / 100,
     refundedRupees: item.refundedMinor / 100,
-    grossPaise: item.grossMinor,
-    refundedPaise: item.refundedMinor,
-    netPaise: item.netMinor,
+    grossMinor: item.grossMinor,
+    refundedMinor: item.refundedMinor,
+    netMinor: item.netMinor,
   }));
 
   const hasChartData =
     chartData.length > 0 &&
-    chartData.some((d) => d.grossPaise > 0 || d.refundedPaise > 0);
+    chartData.some((d) => d.grossMinor > 0 || d.refundedMinor > 0);
 
   return (
     <div className="space-y-8 animate-in fade-in-50">
@@ -109,17 +104,16 @@ export const MerchantDashboard: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Merchant Overview: {profile?.fullName || 'Business'}
+            {profile?.fullName ? `Welcome back, ${profile.fullName}` : 'Welcome back'}
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Monitor verified customer payments, payment requests, revenue, and refunds.
+            Business portal
           </p>
         </div>
         <div className="flex items-center gap-2">
           <Badge variant="refunded" statusDot>
-            Merchant Account
+            Business account
           </Badge>
-          <Badge variant="outline">Test Mode Active</Badge>
           <Button
             size="sm"
             variant="ghost"
@@ -134,71 +128,26 @@ export const MerchantDashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Profile & Business Credentials Card */}
-      <Card className="border-border/80">
-        <CardHeader className="pb-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <CardTitle className="text-base">Merchant Profile</CardTitle>
-              <CardDescription>Verified business information from /api/me</CardDescription>
-            </div>
-            <div className="h-8 w-8 rounded-lg bg-primary-subtle text-primary flex items-center justify-center">
-              <Building2 className="h-4 w-4" />
-            </div>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs">
-            <div className="p-3 rounded-xl bg-surface border border-border">
-              <span className="text-muted-foreground block font-medium">Business / Full Name</span>
-              <span className="font-semibold text-foreground text-sm block mt-0.5">
-                {profile?.fullName || '—'}
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-surface border border-border">
-              <span className="text-muted-foreground block font-medium">Merchant Email</span>
-              <span className="font-semibold text-foreground text-sm block mt-0.5 truncate">
-                {profile?.email || '—'}
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-surface border border-border">
-              <span className="text-muted-foreground block font-medium">Subject ID</span>
-              <span className="font-mono text-foreground text-sm block mt-0.5">
-                {maskedSub}
-              </span>
-            </div>
-            <div className="p-3 rounded-xl bg-surface border border-border">
-              <span className="text-muted-foreground block font-medium">Role</span>
-              <div className="flex flex-wrap gap-1 mt-1">
-                <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">
-                  ROLE_MERCHANT
-                </span>
-              </div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Summary Error Card if request failed */}
       {isSummaryError && (
         <ErrorCard
-          title="Failed to load merchant metrics"
+          title="Failed to load dashboard metrics"
           message={
             (summaryError as ApiError)?.message ||
-            'Could not retrieve your merchant summary from the server. Please retry.'
+            'Could not retrieve your summary. Please try again.'
           }
           correlationId={(summaryError as ApiError)?.correlationId}
           onRetry={refetchSummary}
         />
       )}
 
-      {/* 6 Real Financial Metrics Cards */}
+      {/* 6 Core Financial Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-        {/* Gross Successful Volume */}
+        {/* 1. Total collected */}
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Gross Collections</span>
+              <span>Total collected</span>
               <TrendingUp className="h-4 w-4 text-primary" />
             </div>
           </CardHeader>
@@ -207,16 +156,16 @@ export const MerchantDashboard: React.FC = () => {
               {isSummaryLoading ? '...' : formatINR(summary?.grossSuccessfulMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Sum of all successful customer payments
+              Total customer payments received
             </p>
           </CardContent>
         </Card>
 
-        {/* Net Revenue */}
+        {/* 2. Net revenue */}
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Net Revenue</span>
+              <span>Net revenue</span>
               <Receipt className="h-4 w-4 text-emerald-600" />
             </div>
           </CardHeader>
@@ -225,16 +174,16 @@ export const MerchantDashboard: React.FC = () => {
               {isSummaryLoading ? '...' : formatINR(summary?.netMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Gross collections minus refunds (₹0 fees)
+              Total collected minus refunds
             </p>
           </CardContent>
         </Card>
 
-        {/* Wallet Balance */}
+        {/* 3. Wallet balance */}
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Merchant Wallet Balance</span>
+              <span>Wallet balance</span>
               <Wallet className="h-4 w-4 text-indigo-600" />
             </div>
           </CardHeader>
@@ -243,16 +192,16 @@ export const MerchantDashboard: React.FC = () => {
               {isSummaryLoading ? '...' : formatINR(summary?.walletBalanceMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Live double-entry ledger balance
+              Available balance
             </p>
           </CardContent>
         </Card>
 
-        {/* Successful Payments Count */}
+        {/* 4. Successful payments */}
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Successful Payments</span>
+              <span>Successful payments</span>
               <CreditCard className="h-4 w-4 text-primary" />
             </div>
           </CardHeader>
@@ -261,16 +210,16 @@ export const MerchantDashboard: React.FC = () => {
               {isSummaryLoading ? '...' : summary?.successfulCount ?? 0}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Completed customer transactions
+              Payments completed by customers
             </p>
           </CardContent>
         </Card>
 
-        {/* Total Refunded */}
+        {/* 5. Refunded */}
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Total Refunded</span>
+              <span>Refunded</span>
               <RotateCcw className="h-4 w-4 text-rose-600" />
             </div>
           </CardHeader>
@@ -279,16 +228,16 @@ export const MerchantDashboard: React.FC = () => {
               {isSummaryLoading ? '...' : formatINR(summary?.refundedMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Completed reversal journals
+              Total returned to customers
             </p>
           </CardContent>
         </Card>
 
-        {/* Pending Requests */}
+        {/* 6. Open requests */}
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Pending Requests</span>
+              <span>Open requests</span>
               <Clock className="h-4 w-4 text-amber-500" />
             </div>
           </CardHeader>
@@ -297,7 +246,7 @@ export const MerchantDashboard: React.FC = () => {
               {isSummaryLoading ? '...' : summary?.pendingCount ?? 0}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              OPEN payment requests awaiting customer payment
+              Awaiting customer payment
             </p>
           </CardContent>
         </Card>
@@ -309,15 +258,15 @@ export const MerchantDashboard: React.FC = () => {
           <div>
             <CardTitle className="text-base flex items-center gap-2">
               <BarChart3 className="h-4 w-4 text-primary" />
-              Monthly Revenue Performance
+              Monthly revenue
             </CardTitle>
             <CardDescription>
-              Gross customer collections compared against completed refunds.
+              Collections and refunds by month
             </CardDescription>
           </div>
           <Link to="/merchant/revenue">
             <Button size="sm" variant="outline" className="text-xs">
-              View Detailed Breakdown
+              View details
               <ChevronRight className="ml-1 h-3.5 w-3.5" />
             </Button>
           </Link>
@@ -327,8 +276,8 @@ export const MerchantDashboard: React.FC = () => {
             <div className="py-8">
               <EmptyState
                 icon={BarChart3}
-                title="No revenue history recorded yet"
-                description="Once customers pay your payment requests, monthly gross volume and refunds will be visualised here."
+                title="No revenue recorded yet"
+                description="When customers pay your payment requests, monthly collections and refunds will appear here."
               />
             </div>
           ) : (
@@ -359,13 +308,13 @@ export const MerchantDashboard: React.FC = () => {
                           <div className="rounded-lg border border-border bg-card p-3 shadow-md text-xs space-y-1">
                             <p className="font-semibold text-foreground">{label}</p>
                             <p className="text-primary font-medium">
-                              Gross: {formatINR(data.grossPaise)}
+                              Collected: {formatINR(data.grossMinor)}
                             </p>
                             <p className="text-rose-600 font-medium">
-                              Refunded: {formatINR(data.refundedPaise)}
+                              Refunded: {formatINR(data.refundedMinor)}
                             </p>
                             <div className="pt-1 border-t border-border font-bold text-foreground">
-                              Net: {formatINR(data.netPaise)}
+                              Net: {formatINR(data.netMinor)}
                             </div>
                           </div>
                         );
@@ -378,13 +327,13 @@ export const MerchantDashboard: React.FC = () => {
                   />
                   <Bar
                     dataKey="grossRupees"
-                    name="Gross Collections"
+                    name="Collected"
                     fill="#5B5BD6"
                     radius={[4, 4, 0, 0]}
                   />
                   <Bar
                     dataKey="refundedRupees"
-                    name="Completed Refunds"
+                    name="Refunded"
                     fill="#f43f5e"
                     radius={[4, 4, 0, 0]}
                   />
@@ -401,12 +350,12 @@ export const MerchantDashboard: React.FC = () => {
         <Card className="border-border overflow-hidden">
           <CardHeader className="pb-3 border-b border-border/60 flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-base">Recent Payments</CardTitle>
-              <CardDescription>Latest customer collections received</CardDescription>
+              <CardTitle className="text-base">Recent payments</CardTitle>
+              <CardDescription>Latest payments received from customers</CardDescription>
             </div>
             <Link to="/merchant/payments">
               <Button size="sm" variant="ghost" className="text-xs">
-                View All &rarr;
+                View all &rarr;
               </Button>
             </Link>
           </CardHeader>
@@ -421,12 +370,12 @@ export const MerchantDashboard: React.FC = () => {
                 <EmptyState
                   icon={Receipt}
                   title="No payments received yet"
-                  description="When customers pay using your payment codes, completed payments appear here."
+                  description="When customers pay using your payment codes, payments will appear here."
                   action={
                     <Link to="/merchant/requests">
                       <Button size="sm" variant="outline" className="text-xs">
                         <PlusCircle className="mr-1.5 h-3.5 w-3.5" />
-                        Create Payment Request
+                        Create payment request
                       </Button>
                     </Link>
                   }
@@ -450,7 +399,7 @@ export const MerchantDashboard: React.FC = () => {
                           <span className="font-medium text-foreground block">
                             {p.customerName || 'Customer'}
                           </span>
-                          <span className="text-[10px] text-muted-foreground font-mono">
+                          <span className="text-[10px] text-muted-foreground">
                             {p.maskedCustomerEmail}
                           </span>
                         </td>
@@ -479,12 +428,12 @@ export const MerchantDashboard: React.FC = () => {
         <Card className="border-border overflow-hidden">
           <CardHeader className="pb-3 border-b border-border/60 flex flex-row items-center justify-between">
             <div>
-              <CardTitle className="text-base">Recent Refunds</CardTitle>
-              <CardDescription>Latest reversal operations completed</CardDescription>
+              <CardTitle className="text-base">Recent refunds</CardTitle>
+              <CardDescription>Latest refunds issued to customers</CardDescription>
             </div>
             <Link to="/merchant/refunds">
               <Button size="sm" variant="ghost" className="text-xs">
-                View All &rarr;
+                View all &rarr;
               </Button>
             </Link>
           </CardHeader>
@@ -498,8 +447,8 @@ export const MerchantDashboard: React.FC = () => {
               <div className="p-6">
                 <EmptyState
                   icon={RotateCcw}
-                  title="No refunds issued"
-                  description="Refunds issued to customers from successful payments will be recorded here."
+                  title="No refunds issued yet"
+                  description="When you issue refunds to customers, they will appear here."
                 />
               </div>
             ) : (
@@ -520,7 +469,7 @@ export const MerchantDashboard: React.FC = () => {
                           <span className="font-medium text-foreground block">
                             {r.customerName || 'Customer'}
                           </span>
-                          <span className="text-[10px] text-muted-foreground font-mono">
+                          <span className="text-[10px] text-muted-foreground">
                             {r.maskedCustomerEmail}
                           </span>
                         </td>

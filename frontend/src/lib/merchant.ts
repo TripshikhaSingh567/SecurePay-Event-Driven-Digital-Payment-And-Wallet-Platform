@@ -326,7 +326,7 @@ export function getMerchantErrorMessage(error: { code?: string; message?: string
     case 'NETWORK_ERROR':
       return {
         title: 'Connection Error',
-        message: 'Unable to connect to the server. You can retry safely with the same idempotency key.',
+        message: 'Unable to connect to the server. Please check your connection and try again.',
         isNetworkError: true,
       };
     default:

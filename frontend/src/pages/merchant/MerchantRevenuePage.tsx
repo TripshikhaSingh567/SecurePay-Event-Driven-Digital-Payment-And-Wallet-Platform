@@ -53,14 +53,14 @@ export const MerchantRevenuePage: React.FC = () => {
     month: item.month,
     grossRupees: item.grossMinor / 100,
     refundedRupees: item.refundedMinor / 100,
-    grossPaise: item.grossMinor,
-    refundedPaise: item.refundedMinor,
-    netPaise: item.netMinor,
+    grossMinor: item.grossMinor,
+    refundedMinor: item.refundedMinor,
+    netMinor: item.netMinor,
   }));
 
   const hasChartData =
     chartData.length > 0 &&
-    chartData.some((d) => d.grossPaise > 0 || d.refundedPaise > 0);
+    chartData.some((d) => d.grossMinor > 0 || d.refundedMinor > 0);
 
   return (
     <div className="space-y-8 animate-in fade-in-50">
@@ -68,10 +68,10 @@ export const MerchantRevenuePage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-border/60">
         <div>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">
-            Revenue &amp; Analytics
+            Revenue
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            Transparent revenue tracking derived directly from double-entry ledger transactions.
+            Track your earnings and refunds over time.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -91,20 +91,23 @@ export const MerchantRevenuePage: React.FC = () => {
       <div className="p-4 rounded-2xl bg-surface border border-border shadow-subtle space-y-2">
         <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
           <Info className="h-4 w-4 text-primary" />
-          Revenue Accounting Definitions
+          Understanding your revenue
         </div>
+        <p className="text-xs text-muted-foreground font-medium">
+          Net revenue = total collected minus refunds. There are no fees.
+        </p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs text-muted-foreground pt-1">
           <div className="p-2.5 rounded-lg bg-card border border-border">
-            <span className="font-semibold text-foreground block">Gross Revenue</span>
-            Sum of all successful customer payments credited to your account.
+            <span className="font-semibold text-foreground block">Total collected</span>
+            All successful customer payments received.
           </div>
           <div className="p-2.5 rounded-lg bg-card border border-border">
-            <span className="font-semibold text-foreground block">Refunds Deducted</span>
-            Sum of all completed customer refunds reversed from your account.
+            <span className="font-semibold text-foreground block">Refunds</span>
+            All money returned to customers.
           </div>
           <div className="p-2.5 rounded-lg bg-card border border-border">
-            <span className="font-semibold text-emerald-600 block">Net Revenue (Gross - Refunds)</span>
-            Strictly Gross minus Refunds. Test-mode platform fees are ₹0.00.
+            <span className="font-semibold text-emerald-600 block">Net revenue</span>
+            Total collected minus refunds.
           </div>
         </div>
       </div>
@@ -115,7 +118,7 @@ export const MerchantRevenuePage: React.FC = () => {
           title="Failed to load revenue summary"
           message={
             (error as ApiError)?.message ||
-            'Could not retrieve revenue figures from the server.'
+            'Could not retrieve revenue figures. Please try again.'
           }
           correlationId={(error as ApiError)?.correlationId}
           onRetry={() => refetch()}
@@ -127,7 +130,7 @@ export const MerchantRevenuePage: React.FC = () => {
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Gross Collections</span>
+              <span>Total collected</span>
               <TrendingUp className="h-4 w-4 text-primary" />
             </div>
           </CardHeader>
@@ -136,7 +139,7 @@ export const MerchantRevenuePage: React.FC = () => {
               {isLoading ? '...' : formatINR(summary?.grossSuccessfulMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              From {summary?.successfulCount ?? 0} successful transactions
+              From {summary?.successfulCount ?? 0} payments
             </p>
           </CardContent>
         </Card>
@@ -144,7 +147,7 @@ export const MerchantRevenuePage: React.FC = () => {
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Total Refunded</span>
+              <span>Refunded</span>
               <RotateCcw className="h-4 w-4 text-rose-600" />
             </div>
           </CardHeader>
@@ -153,7 +156,7 @@ export const MerchantRevenuePage: React.FC = () => {
               {isLoading ? '...' : `- ${formatINR(summary?.refundedMinor ?? 0)}`}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Customer refunds reversed
+              Returned to customers
             </p>
           </CardContent>
         </Card>
@@ -161,7 +164,7 @@ export const MerchantRevenuePage: React.FC = () => {
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Net Revenue</span>
+              <span>Net revenue</span>
               <Receipt className="h-4 w-4 text-emerald-600" />
             </div>
           </CardHeader>
@@ -170,7 +173,7 @@ export const MerchantRevenuePage: React.FC = () => {
               {isLoading ? '...' : formatINR(summary?.netMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Gross minus completed refunds
+              Total collected minus refunds
             </p>
           </CardContent>
         </Card>
@@ -178,7 +181,7 @@ export const MerchantRevenuePage: React.FC = () => {
         <Card className="border-border">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              <span>Merchant Wallet</span>
+              <span>Wallet balance</span>
               <Wallet className="h-4 w-4 text-indigo-600" />
             </div>
           </CardHeader>
@@ -187,7 +190,7 @@ export const MerchantRevenuePage: React.FC = () => {
               {isLoading ? '...' : formatINR(summary?.walletBalanceMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Current available ledger balance
+              Available balance
             </p>
           </CardContent>
         </Card>
@@ -198,10 +201,10 @@ export const MerchantRevenuePage: React.FC = () => {
         <CardHeader className="pb-2 border-b border-border/60">
           <CardTitle className="text-base flex items-center gap-2">
             <BarChart3 className="h-4 w-4 text-primary" />
-            Monthly Revenue Trends
+            Monthly revenue
           </CardTitle>
           <CardDescription>
-            Gross volume and refunds comparison per calendar month.
+            Collections and refunds by month
           </CardDescription>
         </CardHeader>
         <CardContent className="pt-6">
@@ -210,7 +213,7 @@ export const MerchantRevenuePage: React.FC = () => {
               <EmptyState
                 icon={BarChart3}
                 title="No monthly revenue data"
-                description="There are no completed payments or refunds recorded for the active period."
+                description="There are no completed payments or refunds recorded for this period."
               />
             </div>
           ) : (
@@ -241,13 +244,13 @@ export const MerchantRevenuePage: React.FC = () => {
                           <div className="rounded-lg border border-border bg-card p-3 shadow-md text-xs space-y-1">
                             <p className="font-semibold text-foreground">{label}</p>
                             <p className="text-primary font-medium">
-                              Gross: {formatINR(data.grossPaise)}
+                              Collected: {formatINR(data.grossMinor)}
                             </p>
                             <p className="text-rose-600 font-medium">
-                              Refunded: {formatINR(data.refundedPaise)}
+                              Refunded: {formatINR(data.refundedMinor)}
                             </p>
                             <div className="pt-1 border-t border-border font-bold text-foreground">
-                              Net: {formatINR(data.netPaise)}
+                              Net: {formatINR(data.netMinor)}
                             </div>
                           </div>
                         );
@@ -258,13 +261,13 @@ export const MerchantRevenuePage: React.FC = () => {
                   <Legend wrapperStyle={{ fontSize: '12px', paddingTop: '10px' }} />
                   <Bar
                     dataKey="grossRupees"
-                    name="Gross Volume"
+                    name="Collected"
                     fill="#5B5BD6"
                     radius={[4, 4, 0, 0]}
                   />
                   <Bar
                     dataKey="refundedRupees"
-                    name="Refunds"
+                    name="Refunded"
                     fill="#f43f5e"
                     radius={[4, 4, 0, 0]}
                   />
@@ -280,27 +283,26 @@ export const MerchantRevenuePage: React.FC = () => {
         <CardHeader className="border-b border-border/60">
           <CardTitle className="text-base flex items-center gap-2">
             <Calendar className="h-4 w-4 text-primary" />
-            Monthly Revenue Breakdown
+            Monthly breakdown
           </CardTitle>
           <CardDescription>
-            Tabular view of gross receipts, refunds, and net margin per month.
+            Collections and refunds per month
           </CardDescription>
         </CardHeader>
         <CardContent className="p-0">
           {monthlySeries.length === 0 ? (
             <div className="py-8 text-center text-sm text-muted-foreground">
-              No historical monthly series available yet.
+              No monthly revenue data available yet.
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse text-sm">
                 <thead>
                   <tr className="border-b border-border bg-surface text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                    <th className="py-3 px-4">Billing Month</th>
-                    <th className="py-3 px-4">Gross Collections</th>
+                    <th className="py-3 px-4">Month</th>
+                    <th className="py-3 px-4">Total collected</th>
                     <th className="py-3 px-4">Refunded</th>
-                    <th className="py-3 px-4">Platform Fees</th>
-                    <th className="py-3 px-4">Net Revenue</th>
+                    <th className="py-3 px-4">Net revenue</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-border text-xs">
@@ -314,9 +316,6 @@ export const MerchantRevenuePage: React.FC = () => {
                       </td>
                       <td className="py-3.5 px-4 tabular-nums text-rose-600">
                         {m.refundedMinor > 0 ? `- ${formatINR(m.refundedMinor)}` : '₹0.00'}
-                      </td>
-                      <td className="py-3.5 px-4 tabular-nums text-muted-foreground">
-                        ₹0.00 (Test Mode)
                       </td>
                       <td className="py-3.5 px-4 font-bold tabular-nums text-emerald-600">
                         {formatINR(m.netMinor)}

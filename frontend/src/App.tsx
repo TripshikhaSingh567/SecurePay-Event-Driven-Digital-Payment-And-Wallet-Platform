@@ -81,8 +81,8 @@ const customerNavItems: NavItem[] = [
 ];
 
 const merchantNavItems: NavItem[] = [
-  { label: 'Overview', path: '/merchant', icon: LayoutDashboard },
-  { label: 'Payment Requests', path: '/merchant/requests', icon: QrCode },
+  { label: 'Dashboard', path: '/merchant', icon: LayoutDashboard },
+  { label: 'Payment requests', path: '/merchant/requests', icon: QrCode },
   { label: 'Payments', path: '/merchant/payments', icon: CreditCard },
   { label: 'Refunds', path: '/merchant/refunds', icon: RotateCcw },
   { label: 'Revenue', path: '/merchant/revenue', icon: TrendingUp },
