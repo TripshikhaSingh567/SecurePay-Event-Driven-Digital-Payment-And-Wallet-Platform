@@ -160,7 +160,7 @@ export const AdminDashboard: React.FC = () => {
             <div className="p-3 rounded-xl bg-surface border border-border">
               <span className="text-muted-foreground block font-medium">Admin Email</span>
               <span className="font-semibold text-foreground text-sm block mt-0.5 truncate">
-                {profile?.email || 'admin@securepay.local'}
+                {profile?.email || 'test.admin@example.com'}
               </span>
             </div>
             <div className="p-3 rounded-xl bg-surface border border-border">

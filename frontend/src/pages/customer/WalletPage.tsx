@@ -341,7 +341,7 @@ export const WalletPage: React.FC = () => {
               This environment runs against Razorpay test mode. No real money or bank accounts are debited.
             </p>
             <div className="pt-2 border-t border-border text-[11px]">
-              Accepts UPI, Netbanking, or simulated test cards.
+              Simulated gateway test cards and mock UPI handles only.
             </div>
           </Card>
         </div>

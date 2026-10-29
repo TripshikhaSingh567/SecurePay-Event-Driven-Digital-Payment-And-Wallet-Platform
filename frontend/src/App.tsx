@@ -160,7 +160,6 @@ export const App: React.FC = () => {
                 <Route path="refunds" element={<MerchantRefundsPage />} />
                 <Route path="revenue" element={<MerchantRevenuePage />} />
                 <Route path="links" element={<Navigate to="/merchant/requests" replace />} />
-                <Route path="settlements" element={<Navigate to="/merchant/revenue" replace />} />
                 <Route path="settings" element={<ProfileSettingsPage />} />
                 <Route path="notifications" element={<NotificationsPage />} />
               </Route>

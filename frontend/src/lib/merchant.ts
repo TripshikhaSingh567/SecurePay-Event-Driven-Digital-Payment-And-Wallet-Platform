@@ -272,7 +272,7 @@ export function getMerchantErrorMessage(error: { code?: string; message?: string
     case 'PAYMENT_NOT_REFUNDABLE':
       return {
         title: 'Payment Not Refundable',
-        message: 'Only settled, successful merchant payments can be refunded.',
+        message: 'Only successful merchant payments can be refunded.',
         isNetworkError: false,
       };
     case 'PAYMENT_REQUEST_NOT_OPEN':

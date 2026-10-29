@@ -87,11 +87,11 @@ export const HomePage: React.FC = () => {
           <div className="max-w-3xl mx-auto text-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-primary-subtle border border-primary/20 text-primary mb-6 animate-in fade-in-50">
               <span className="h-1.5 w-1.5 rounded-full bg-primary" />
-              Institutional-Grade Financial Architecture
+              Test-Mode Digital Wallet Architecture
             </div>
 
             <h1 className="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight text-foreground leading-[1.15]">
-              Engineered for absolute ledger integrity and instant settlement.
+              Engineered for double-entry ledger integrity and verifiable test payments.
             </h1>
 
             <p className="mt-6 text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
@@ -227,7 +227,7 @@ export const HomePage: React.FC = () => {
                           <ArrowUpRight className="h-4 w-4" />
                         </div>
                         <div>
-                          <p className="text-sm font-semibold text-foreground">P2P Transfer to Aarav Sharma</p>
+                          <p className="text-sm font-semibold text-foreground">P2P Transfer to Test Customer</p>
                           <p className="text-xs text-muted-foreground font-mono">TXN #sga_9201 • Saga Completed</p>
                         </div>
                       </div>
@@ -323,10 +323,10 @@ export const HomePage: React.FC = () => {
               Merchant Suite
             </Badge>
             <h2 className="text-3xl font-bold tracking-tight text-foreground">
-              Powerful settlement & developer tools for businesses.
+              Payment requests &amp; revenue analytics for test merchants.
             </h2>
             <p className="mt-3 text-base text-muted-foreground leading-relaxed">
-              Designed to help test merchants accept customer wallet payments, generate checkout links, and manage API keys safely.
+              Designed to help test merchants create payment requests, accept wallet payments via 12-character codes, process capped refunds, and track revenue.
             </p>
           </div>
 
@@ -336,9 +336,9 @@ export const HomePage: React.FC = () => {
                 <div className="h-10 w-10 rounded-xl bg-primary-subtle text-primary flex items-center justify-center">
                   <Building2 className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground">Merchant Checkout Engine</h3>
+                <h3 className="text-lg font-semibold text-foreground">Payment Requests with 12-Char Code</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
-                  Create single-use payment requests with references and expiration timers. Customers approve charges directly from their wallet.
+                  Create payment requests with a unique 12-character code, reference, and expiration timer. Customers pay the code directly from their wallet.
                 </p>
               </CardContent>
             </Card>
@@ -348,7 +348,7 @@ export const HomePage: React.FC = () => {
                 <div className="h-10 w-10 rounded-xl bg-primary-subtle text-primary flex items-center justify-center">
                   <TrendingUp className="h-5 w-5" />
                 </div>
-                <h3 className="text-lg font-semibold text-foreground">Revenue &amp; Settlement</h3>
+                <h3 className="text-lg font-semibold text-foreground">Revenue Analytics</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
                   Real-time ledger analytics. Gross, refunded, and net amounts computed strictly in integer paise with zero floating-point imprecision.
                 </p>
@@ -375,7 +375,7 @@ export const HomePage: React.FC = () => {
         <div className="container mx-auto px-4 sm:px-6">
           <div className="max-w-2xl mb-12">
             <Badge variant="secondary" className="mb-3">
-              Institutional Security
+              Platform Security &amp; Invariants
             </Badge>
             <h2 className="text-3xl font-bold tracking-tight text-foreground">
               Built with zero-trust principles at every layer.
@@ -429,7 +429,7 @@ export const HomePage: React.FC = () => {
         </div>
       </section>
 
-      {/* Institutional Academic Disclaimer */}
+      {/* Academic Project Disclaimer */}
       <section className="py-12 bg-background">
         <div className="container mx-auto px-4 sm:px-6">
           <div className="rounded-2xl border border-border bg-surface/50 p-6 sm:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">

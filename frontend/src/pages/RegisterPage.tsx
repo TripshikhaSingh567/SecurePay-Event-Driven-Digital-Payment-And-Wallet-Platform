@@ -198,7 +198,7 @@ export const RegisterPage: React.FC = () => {
           </div>
           <span className="text-xl font-bold tracking-tight text-foreground">SecurePay</span>
         </Link>
-        <p className="text-sm text-muted-foreground">Institutional-grade payment platform test environment</p>
+        <p className="text-sm text-muted-foreground">Test-mode digital payment and wallet platform</p>
       </div>
 
       <Card className="w-full max-w-lg shadow-card relative z-10 border-border/80">
@@ -281,7 +281,7 @@ export const RegisterPage: React.FC = () => {
                   </div>
                   <span className="text-sm font-semibold text-foreground">Merchant</span>
                   <span className="text-xs text-muted-foreground mt-0.5">
-                    Payment collection, API keys & settlements
+                    Payment requests, customer payments &amp; refunds
                   </span>
                 </button>
               </div>

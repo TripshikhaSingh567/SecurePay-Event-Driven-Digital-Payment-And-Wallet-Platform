@@ -1,12 +1,14 @@
 import React, { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { profileApi } from '@/api/client';
+import { profileApi, SecurityActivityItem } from '@/api/client';
+import { normalizePage } from '@/lib/pagination';
 import { useToast } from '@/components/ui/Toast';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Input } from '@/components/ui/Input';
 import { Badge } from '@/components/ui/Badge';
 import { ErrorCard } from '@/components/ui/ErrorCard';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { formatRelativeTime, formatDateTime } from '@/lib/time';
 import {
   User,
@@ -286,7 +288,7 @@ export const ProfileSettingsPage: React.FC = () => {
             <div>
               <CardTitle>Recent Security Activity</CardTitle>
               <CardDescription>
-                Auditable log of sign-ins, credential changes, and authentication events.
+                Auditable log of account events such as registration and profile updates.
               </CardDescription>
             </div>
           </div>
@@ -301,58 +303,75 @@ export const ProfileSettingsPage: React.FC = () => {
             />
           )}
 
-          {isActivityLoading ? (
-            <div className="space-y-3 animate-pulse">
-              <div className="h-10 bg-surface-subtle rounded-xl" />
-              <div className="h-10 bg-surface-subtle rounded-xl" />
-              <div className="h-10 bg-surface-subtle rounded-xl" />
-            </div>
-          ) : !isActivityError && (!securityActivity || securityActivity.length === 0) ? (
-            <div className="py-8 text-center text-xs text-muted-foreground">
-              No recent security activity records found.
-            </div>
-          ) : (
-            <div className="rounded-2xl border border-border overflow-hidden">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-surface/70 border-b border-border text-muted-foreground font-semibold">
-                    <tr>
-                      <th className="py-3 px-4">Event</th>
-                      <th className="py-3 px-4">Outcome</th>
-                      <th className="py-3 px-4">IP Address</th>
-                      <th className="py-3 px-4 text-right">Time</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-border/60">
-                    {securityActivity?.map((act) => (
-                      <tr key={act.id} className="hover:bg-surface/30 transition-colors">
-                        <td className="py-3 px-4 font-medium text-foreground">
-                          {act.eventType}
-                        </td>
-                        <td className="py-3 px-4">
-                          <Badge
-                            variant={act.outcome === 'SUCCESS' ? 'successful' : 'failed'}
-                            className="text-[10px] px-1.5 py-0"
-                          >
-                            {act.outcome}
-                          </Badge>
-                        </td>
-                        <td className="py-3 px-4 font-mono text-muted-foreground">
-                          {act.ip || '—'}
-                        </td>
-                        <td
-                          className="py-3 px-4 text-right text-muted-foreground whitespace-nowrap"
-                          title={formatDateTime(act.createdAt)}
-                        >
-                          {formatRelativeTime(act.createdAt)}
-                        </td>
+          {(() => {
+            const activities = normalizePage<SecurityActivityItem>(securityActivity).items;
+            const hasAnyIp = activities.some((act) => Boolean(act.ip));
+
+            if (isActivityLoading) {
+              return (
+                <div className="space-y-3 animate-pulse">
+                  <div className="h-10 bg-surface-subtle rounded-xl" />
+                  <div className="h-10 bg-surface-subtle rounded-xl" />
+                  <div className="h-10 bg-surface-subtle rounded-xl" />
+                </div>
+              );
+            }
+
+            if (!isActivityError && activities.length === 0) {
+              return (
+                <EmptyState
+                  icon={Shield}
+                  title="No security activity recorded"
+                  description="Account lifecycle events (such as registration and profile updates) will appear here."
+                />
+              );
+            }
+
+            return (
+              <div className="rounded-2xl border border-border overflow-hidden">
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="bg-surface/70 border-b border-border text-muted-foreground font-semibold">
+                      <tr>
+                        <th className="py-3 px-4">Event</th>
+                        <th className="py-3 px-4">Outcome</th>
+                        {hasAnyIp && <th className="py-3 px-4">IP Address</th>}
+                        <th className="py-3 px-4 text-right">Time</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-border/60">
+                      {activities.map((act) => (
+                        <tr key={act.id} className="hover:bg-surface/30 transition-colors">
+                          <td className="py-3 px-4 font-medium text-foreground">
+                            {act.eventType}
+                          </td>
+                          <td className="py-3 px-4">
+                            <Badge
+                              variant={act.outcome === 'SUCCESS' ? 'successful' : 'failed'}
+                              className="text-[10px] px-1.5 py-0"
+                            >
+                              {act.outcome}
+                            </Badge>
+                          </td>
+                          {hasAnyIp && (
+                            <td className="py-3 px-4 font-mono text-muted-foreground">
+                              {act.ip || '—'}
+                            </td>
+                          )}
+                          <td
+                            className="py-3 px-4 text-right text-muted-foreground whitespace-nowrap"
+                            title={formatDateTime(act.createdAt)}
+                          >
+                            {formatRelativeTime(act.createdAt)}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
               </div>
-            </div>
-          )}
+            );
+          })()}
         </CardContent>
       </Card>
     </div>

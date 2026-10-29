@@ -255,7 +255,7 @@ export const MerchantPaymentsPage: React.FC = () => {
             Customer Payments
           </h1>
           <p className="text-sm text-muted-foreground mt-0.5">
-            View settled customer wallet transactions and initiate ledger-backed refunds.
+            View successful customer wallet payments and initiate ledger-backed refunds.
           </p>
         </div>
         <div className="flex items-center gap-2">

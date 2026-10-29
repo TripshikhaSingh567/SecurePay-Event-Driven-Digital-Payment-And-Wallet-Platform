@@ -4,6 +4,7 @@ import { useAuth } from '@/auth/AuthContext';
 import { adminAuditLogsApi, AdminAuditLogItem, ApiError } from '@/api/client';
 import { normalizePage } from '@/lib/pagination';
 import { formatDateTime } from '@/lib/time';
+import { sanitizeAndFormatDetails } from '@/lib/auditSanitizer';
 import { Card, CardContent } from '@/components/ui/Card';
 import { Button } from '@/components/ui/Button';
 import { Badge } from '@/components/ui/Badge';
@@ -439,7 +440,7 @@ export const AdminAuditLogsPage: React.FC = () => {
             <div>
               <span className="text-muted-foreground block font-medium mb-1.5">Event Payload Details</span>
               <pre className="p-3 rounded-xl bg-surface border border-border font-mono text-[11px] text-foreground overflow-x-auto whitespace-pre-wrap break-all max-h-48">
-                {selectedLog.details || 'No payload details attached.'}
+                {sanitizeAndFormatDetails(selectedLog.details)}
               </pre>
             </div>
 

@@ -207,7 +207,7 @@ export const MerchantDashboard: React.FC = () => {
               {isSummaryLoading ? '...' : formatINR(summary?.grossSuccessfulMinor ?? 0)}
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Sum of all settled customer payments
+              Sum of all successful customer payments
             </p>
           </CardContent>
         </Card>
@@ -421,7 +421,7 @@ export const MerchantDashboard: React.FC = () => {
                 <EmptyState
                   icon={Receipt}
                   title="No payments received yet"
-                  description="When customers pay using your payment codes, settled payments appear here."
+                  description="When customers pay using your payment codes, completed payments appear here."
                   action={
                     <Link to="/merchant/requests">
                       <Button size="sm" variant="outline" className="text-xs">
@@ -499,7 +499,7 @@ export const MerchantDashboard: React.FC = () => {
                 <EmptyState
                   icon={RotateCcw}
                   title="No refunds issued"
-                  description="Refunds issued to customers from settled payments will be recorded here."
+                  description="Refunds issued to customers from successful payments will be recorded here."
                 />
               </div>
             ) : (
