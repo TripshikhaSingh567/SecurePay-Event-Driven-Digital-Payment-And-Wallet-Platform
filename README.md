@@ -1,6 +1,4 @@
-# SecurePay - Digital Wallet & Payment Platform (Test Mode)
-
-> **Academic Notice**: SecurePay is a solo major college project designed to explore high-reliability financial architecture, double-entry ledger systems, transactional outbox messaging, and real-time fraud detection. It operates **strictly in test-mode** using simulated minor monetary units (paise). It does not hold real bank funds or connect to production banking rails.
+# SecurePay - Event Driven Digital Wallet & Payment Platform (Test Mode)
 
 ---
 
