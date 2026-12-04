@@ -83,12 +83,12 @@ npm run build
 | Module / Phase | Status | Details |
 | :--- | :--- | :--- |
 | **Phase 1: Foundation & Infra** | **COMPLETED** | Docker compose (Postgres, Keycloak, Kafka, Mailpit), Spring Boot 4.1 backend scaffold, Flyway V1 baseline, Testcontainers tests, Actuator health, frontend scaffold with Vite & React. |
-| **Phase 2: Auth & User Management** | *Planned* | Keycloak registration, login via PKCE, customer & merchant profiles, KYC tiers, API key management for merchants. |
-| **Phase 3: Ledger & Wallet Core** | *Planned* | Immutable double-entry ledger, multi-currency support (INR primary), wallet debit/credit with strict non-negative invariant and row locks. |
-| **Phase 4: Payments & Gateways** | *Planned* | Razorpay test checkout integration, webhook signature verification, wallet top-up, P2P transfers with idempotency keys. |
-| **Phase 5: Fraud Engine & Limits** | *Planned* | Kafka stream consumer, rule-based velocity and volume checks, risk scoring, suspicious activity flags, admin review triggers. |
-| **Phase 6: Merchant API & Checkout** | *Planned* | Merchant checkout SDK/widget, payment links, refund processing, automated settlement batch jobs. |
-| **Phase 7: Observability & Production Hardening** | *Planned* | Structured JSON logging with trace IDs, Prometheus metrics, Grafana dashboards, rate-limiting, load testing. |
+| **Phase 2: Auth & User Management** | **COMPLETED** | Keycloak registration, login via PKCE, customer & merchant profiles, KYC tiers, API key management for merchants. |
+| **Phase 3: Ledger & Wallet Core** | **COMPLETED** | Immutable double-entry ledger, multi-currency support (INR primary), wallet debit/credit with strict non-negative invariant and row locks. |
+| **Phase 4: Payments & Gateways** | **COMPLETED** | Razorpay test checkout integration, webhook signature verification, wallet top-up, P2P transfers with idempotency keys. |
+| **Phase 5: Fraud Engine & Limits** | **COMPLETED** | Kafka stream consumer, rule-based velocity and volume checks, risk scoring, suspicious activity flags, admin review triggers. |
+| **Phase 6: Merchant & Checkout** | **COMPLETED** | Merchant checkout SDK/widget, payment links, refund processing, automated settlement batch jobs. |
+| **Phase 7: Observability & Production Hardening** |**COMPLETED** | Structured JSON logging with trace IDs, Prometheus metrics, Grafana dashboards, rate-limiting, load testing. |
 
 ---
 
